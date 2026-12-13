@@ -75,26 +75,24 @@ export const StepsByUnit: Story = {
   play: async ({ canvas }) => {
     const label = () => canvas.getByRole('heading', { level: 2 });
 
-    // 월: 해가 바뀌어도 이동
+    // 월: 해가 바뀌어도 이동, 기준 날짜는 1일로 맞춰진다
     await userEvent.click(canvas.getByRole('button', { name: '다음 달' }));
     await expect(label()).toHaveTextContent('2027년 1월');
     await userEvent.click(canvas.getByRole('button', { name: '이전 달' }));
     await expect(label()).toHaveTextContent('2026년 12월');
 
-    // 주: 달·해를 걸치는 주까지
+    // 주: 12월 1일이 속한 주부터, 달·해를 걸치는 주까지
     await userEvent.click(canvas.getByRole('radio', { name: '주' }));
-    await expect(label()).toHaveTextContent('12월 6일 – 12월 12일');
+    await expect(label()).toHaveTextContent('11월 29일 – 12월 5일');
     const nextWeek = canvas.getByRole('button', { name: '다음 주' });
-    await userEvent.click(nextWeek);
-    await userEvent.click(nextWeek);
-    await userEvent.click(nextWeek);
+    for (let i = 0; i < 4; i++) await userEvent.click(nextWeek);
     await expect(label()).toHaveTextContent('12월 27일 – 1월 2일');
 
     // 일
     await userEvent.click(canvas.getByRole('radio', { name: '일' }));
-    await expect(label()).toHaveTextContent('1월 2일 (토)');
-    await userEvent.click(canvas.getByRole('button', { name: '다음 일' }));
-    await expect(label()).toHaveTextContent('1월 3일 (일)');
+    await expect(label()).toHaveTextContent('12월 29일 (화)');
+    await userEvent.click(canvas.getByRole('button', { name: '다음 날' }));
+    await expect(label()).toHaveTextContent('12월 30일 (수)');
   },
 };
 
@@ -121,5 +119,16 @@ export const WithoutUnitSwitch: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('radiogroup')).not.toBeInTheDocument();
+  },
+};
+
+/** 31일에서 짧은 달을 거쳐 돌아와도 날짜가 줄어들지 않는다 */
+export const MonthEndStaysStable: Story = {
+  args: { date: new Date(2027, 2, 31), today: new Date(2027, 2, 31) },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: '이전 달' }));
+    await userEvent.click(canvas.getByRole('button', { name: '다음 달' }));
+    await userEvent.click(canvas.getByRole('radio', { name: '일' }));
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('3월 1일 (월)');
   },
 };
