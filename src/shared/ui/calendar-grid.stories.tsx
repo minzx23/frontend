@@ -52,7 +52,8 @@ export const KeyboardNavigation: Story = {
     await expect(cell('2026년 12월 13일')).toHaveFocus();
 
     // 다음 달 회색 칸으로도 이동한다 (달은 바뀌지 않음)
-    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.click(cell('2026년 12월 31일'));
+    await userEvent.keyboard('{ArrowRight}');
     await expect(cell('2027년 1월 1일')).toHaveFocus();
     await expect(canvas.getByRole('grid', { name: '2026년 12월' })).toBeInTheDocument();
 
@@ -60,7 +61,7 @@ export const KeyboardNavigation: Story = {
     await userEvent.keyboard('{ArrowDown}');
     await expect(cell('2027년 1월 1일')).toHaveFocus();
 
-    // 첫 칸(12월 1일)에서 왼쪽·위로 가도 멈춘다
+    // 첫 칸에서 왼쪽·위로 가도 멈춘다
     await userEvent.click(cell('2026년 11월 29일'));
     await userEvent.keyboard('{ArrowLeft}{ArrowUp}');
     await expect(cell('2026년 11월 29일')).toHaveFocus();
