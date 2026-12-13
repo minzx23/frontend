@@ -131,39 +131,45 @@ export function CalendarGrid({
         ))}
       </div>
 
-      {weeks.map((week) => (
-        <div
-          key={toDateKey(week[0])}
-          role="row"
-          className="grid grid-cols-7 divide-x divide-border-subtle"
-        >
-          {week.map((date) => {
-            const state = getCellState(date, month, today);
-            const isFocused = isSameDay(date, activeDate);
-            return (
-              <div
-                key={toDateKey(date)}
-                role="gridcell"
-                data-date={toDateKey(date)}
-                tabIndex={isFocused ? 0 : -1}
-                aria-current={state === 'today' ? 'date' : undefined}
-                aria-label={getCellLabel?.(date) ?? formatCellDate(date)}
-                onClick={() => {
-                  setFocusedDate(date);
-                  onDateActivate?.(date);
-                }}
-                className={cn(
-                  'relative min-w-0 outline-none',
-                  'after:pointer-events-none after:absolute after:inset-0',
-                  'focus:after:outline-2 focus:after:-outline-offset-2 focus:after:outline-border-focus',
-                )}
-              >
-                {renderCell({ date, state })}
-              </div>
-            );
-          })}
-        </div>
-      ))}
+      {weeks.map((week, weekIndex) => {
+        const isLastWeek = weekIndex === weeks.length - 1;
+
+        return (
+          <div
+            key={toDateKey(week[0])}
+            role="row"
+            className="grid grid-cols-7 divide-x divide-border-subtle"
+          >
+            {week.map((date, dayIndex) => {
+              const state = getCellState(date, month, today);
+              const isFocused = isSameDay(date, activeDate);
+              return (
+                <div
+                  key={toDateKey(date)}
+                  role="gridcell"
+                  data-date={toDateKey(date)}
+                  tabIndex={isFocused ? 0 : -1}
+                  aria-current={state === 'today' ? 'date' : undefined}
+                  aria-label={getCellLabel?.(date) ?? formatCellDate(date)}
+                  onClick={() => {
+                    setFocusedDate(date);
+                    onDateActivate?.(date);
+                  }}
+                  className={cn(
+                    'relative min-w-0 outline-none',
+                    'after:pointer-events-none after:absolute after:inset-0',
+                    'focus:after:outline-2 focus:after:-outline-offset-2 focus:after:outline-border-focus',
+                    isLastWeek && dayIndex === 0 && 'after:rounded-bl-2xl',
+                    isLastWeek && dayIndex === DAYS_IN_WEEK - 1 && 'after:rounded-br-2xl',
+                  )}
+                >
+                  {renderCell({ date, state })}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
