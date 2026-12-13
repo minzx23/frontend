@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
+
+import { DatePickerCalendar } from './date-picker-calendar';
+
+const meta = {
+  title: 'Components/DatePicker/Calendar',
+  component: DatePickerCalendar,
+  parameters: { layout: 'centered' },
+  decorators: [
+    (Story) => (
+      // 실제로는 DatePicker의 팝업이 그리는 상자. 스토리에서 모양만 흉내 낸다.
+      <div className="rounded-lg border border-border-subtle bg-bg-card p-16 shadow-popover">
+        <Story />
+      </div>
+    ),
+  ],
+  args: { onSelect: fn() },
+  render: function Render(args) {
+    const [selected, setSelected] = useState(args.selected);
+    return (
+      <DatePickerCalendar
+        {...args}
+        selected={selected}
+        onSelect={(date) => {
+          setSelected(date);
+          args.onSelect(date);
+        }}
+      />
+    );
+  },
+} satisfies Meta<typeof DatePickerCalendar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {};
+
+export const WithSelected: Story = {
+  args: { selected: new Date(2026, 10, 24) },
+};
+
+// 마감일처럼 오늘 이전은 고를 수 없다
+export const MinDateToday: Story = {
+  args: { minDate: new Date() },
+};
+
+// 오늘 버튼 → 오늘 날짜 선택
+export const TodayButton: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '오늘' }));
+
+    await expect(args.onSelect).toHaveBeenCalledOnce();
+    const [picked] = (args.onSelect as ReturnType<typeof fn>).mock.calls[0] as [Date];
+    await expect(picked.toDateString()).toBe(new Date().toDateString());
+  },
+};
+
+// 이번 달이 아닌 흐린 날짜는 눌러도 선택되지 않는다
+export const OutsideDaysDisabled: Story = {
+  args: { selected: new Date(2026, 10, 24) },
+  play: async ({ canvasElement, args }) => {
+    const grid = within(canvasElement).getByRole('grid');
+    const outside = grid.querySelector('[data-outside] button');
+    if (!outside) throw new Error('흐린 날짜가 없어요');
+
+    await userEvent.click(outside);
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
