@@ -54,10 +54,15 @@ export function parseDateKey(key: string) {
   if (!match) return undefined;
 
   const [, year, month, day] = match.map(Number);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
 
-  // '2026-02-31'처럼 없는 날짜는 3월 3일로 넘어가므로 걸러낸다.
-  return date.getMonth() === month - 1 ? date : undefined;
+  // '2026-02-31'처럼 없는 날짜는 다음 달로 넘어가므로, 연·월·일이 그대로인지 확인한다.
+  const isValid =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+
+  return isValid ? date : undefined;
 }
 
 export function getCalendarDays(month: Date) {
