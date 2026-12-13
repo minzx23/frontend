@@ -72,7 +72,7 @@ export function DayCell({
           aria-label={`${date.getMonth() + 1}월 ${date.getDate()}일 일정 ${hiddenCount}개 더보기`}
           className="cursor-pointer self-start rounded-xs text-caption text-text-muted hover:text-text-secondary focus-visible:outline-2 focus-visible:outline-border-focus"
         >
-          {hiddenCount}개 더보기
+          +{hiddenCount}개 더보기
         </button>
       )}
     </div>
