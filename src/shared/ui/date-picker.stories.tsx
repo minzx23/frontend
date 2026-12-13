@@ -1,0 +1,131 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { expect, fn, screen, userEvent, within } from 'storybook/test';
+
+import { DatePicker } from './date-picker';
+
+const meta = {
+  title: 'Components/DatePicker',
+  component: DatePicker,
+  parameters: { layout: 'centered' },
+  args: {
+    label: '마감일',
+    value: '',
+    onValueChange: fn(),
+    className: 'w-[280px]',
+  },
+  // 팝업이 아래로 열릴 공간
+  decorators: [
+    (Story) => (
+      <div className="h-[520px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    return (
+      <DatePicker
+        {...args}
+        value={value}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+      />
+    );
+  },
+} satisfies Meta<typeof DatePicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {};
+
+export const WithValue: Story = {
+  args: { value: '2026-11-24' },
+};
+
+// 마감일처럼 오늘 이전은 고를 수 없다
+export const MinDateToday: Story = {
+  args: { minDate: new Date() },
+};
+
+export const ErrorState: Story = {
+  args: { status: 'error', helper: '마감일을 선택해 주세요.' },
+};
+
+export const Disabled: Story = {
+  args: { value: '2026-11-24', disabled: true },
+};
+
+// 열기 → 날짜 선택 → 닫히고 입력칸에 표시
+export const SelectDate: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /마감일/ });
+
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: '날짜 선택' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /25/ }));
+
+    await expect(args.onValueChange).toHaveBeenCalledWith('2026-11-25');
+    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(trigger).toHaveTextContent('11월 25일 (수)');
+  },
+};
+
+// 이미 선택된 날을 다시 눌러도 선택은 유지되고 창은 닫힌다
+export const ReselectSameDate: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /마감일/ });
+
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: '날짜 선택' });
+    const selectedDay = dialog.querySelector('[data-selected] button');
+    if (!selectedDay) throw new Error('선택된 날이 없어요');
+
+    await userEvent.click(selectedDay);
+
+    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(trigger).toHaveTextContent('11월 24일 (화)');
+  },
+};
+
+// 키보드: Enter로 열기 → 방향키 → Enter로 선택 → 입력칸으로 포커스 복귀
+export const Keyboard: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /마감일/ });
+
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('dialog', { name: '날짜 선택' });
+
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+
+    await expect(args.onValueChange).toHaveBeenCalledWith('2026-11-25');
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+// Esc → 값은 그대로, 닫히고 입력칸으로 포커스 복귀
+export const EscapeToClose: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /마감일/ });
+
+    await userEvent.click(trigger);
+    await screen.findByRole('dialog', { name: '날짜 선택' });
+    await userEvent.keyboard('{Escape}');
+
+    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+    await expect(trigger).toHaveFocus();
+  },
+};
