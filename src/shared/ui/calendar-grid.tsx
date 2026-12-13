@@ -17,7 +17,6 @@ export type CalendarCellState = 'default' | 'today' | 'outside';
 export interface CalendarCellRenderProps {
   date: Date;
   state: CalendarCellState;
-  isFocused: boolean;
 }
 
 export interface CalendarGridProps {
@@ -69,8 +68,7 @@ export function CalendarGrid({
     [days],
   );
 
-  const isInGrid = (date: Date) =>
-    date.getTime() >= days[0].getTime() && date.getTime() <= days[days.length - 1].getTime();
+  const isInGrid = (date: Date) => days.some((day) => isSameDay(day, date));
 
   const activeDate =
     focusedDate && isInGrid(focusedDate)
@@ -92,7 +90,10 @@ export function CalendarGrid({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).getAttribute('role') !== 'gridcell') return;
+    const target = event.target as HTMLElement;
+    const cell = target.closest<HTMLElement>('[role="gridcell"]');
+    const baseDate = days.find((day) => toDateKey(day) === cell?.dataset.date);
+    if (!baseDate) return;
 
     const offset = KEY_OFFSET[event.key];
     if (offset !== undefined) {
@@ -101,14 +102,7 @@ export function CalendarGrid({
       return;
     }
 
-    const dayIndex = activeDate.getDay();
-    if (event.key === 'Home') {
-      event.preventDefault();
-      moveFocus(addDays(activeDate, -dayIndex));
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      moveFocus(addDays(activeDate, DAYS_IN_WEEK - 1 - dayIndex));
-    } else if (event.key === 'Enter' || event.key === ' ') {
+    if ((event.key === 'Enter' || event.key === ' ') && target === cell) {
       event.preventDefault();
       onDateActivate?.(activeDate);
     }
@@ -164,7 +158,7 @@ export function CalendarGrid({
                   'focus:after:outline-2 focus:after:-outline-offset-2 focus:after:outline-border-focus',
                 )}
               >
-                {renderCell({ date, state, isFocused })}
+                {renderCell({ date, state })}
               </div>
             );
           })}
