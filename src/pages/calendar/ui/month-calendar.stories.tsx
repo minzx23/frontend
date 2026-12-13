@@ -1,7 +1,7 @@
 // 전체적인 모양 확인용입니다
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent } from 'storybook/test';
 
 import { toDateKey } from '@/shared/lib';
 import { CalendarGrid } from '@/shared/ui';
@@ -84,4 +84,13 @@ export const Playground: Story = {};
 /** 2026년 5월: 6주 — 레이아웃이 깨지지 않는지 확인 */
 export const SixWeekMonth: Story = {
   args: { initialMonth: new Date(2026, 4, 1) },
+};
+
+/** 일정 칩에 포커스가 있어도 방향키로 날짜를 옮긴다 */
+export const KeyboardFromEvent: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: '컴포넌트 문서 정리' }));
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('gridcell', { name: '2026년 12월 31일' })).toHaveFocus();
+  },
 };
