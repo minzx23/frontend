@@ -193,3 +193,44 @@ export const BlurOnlyWhenLeaving: Story = {
     await expect(args.onBlur).toHaveBeenCalledOnce();
   },
 };
+
+// 올바른 값은 날짜로 표시된다
+export const ValidValue: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: /마감일/ });
+    await expect(trigger).toHaveTextContent('11월 24일 (화)');
+  },
+};
+
+// 비어 있거나 형식이 틀렸거나 없는 날짜면 날짜로 해석하지 않고 placeholder를 보여준다
+const INVALID_VALUES = ['', 'abc', '2026-1-24', '2026/11/24', '2026-02-31', '2026-13-01'];
+
+export const InvalidValues: Story = {
+  render: () => (
+    <div className="flex flex-col gap-16">
+      {INVALID_VALUES.map((value) => (
+        <DatePicker key={value} label={`값: '${value}'`} value={value} onValueChange={() => {}} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const value of INVALID_VALUES) {
+      const trigger = canvas.getByRole('button', { name: new RegExp(`값: '${value}'`) });
+      await expect(trigger).toHaveTextContent('날짜 선택');
+    }
+  },
+};
+
+// 0~99년도 1900년대로 바뀌지 않는다
+export const TwoDigitYear: Story = {
+  args: { value: '0050-01-01' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /마감일/ }));
+
+    const dialog = await screen.findByRole('dialog', { name: '날짜 선택' });
+    await expect(within(dialog).getByText('50년 1월')).toBeInTheDocument();
+  },
+};
