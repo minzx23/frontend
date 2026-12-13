@@ -1,4 +1,5 @@
 import { DayPicker } from '@daypicker/react';
+import { ko } from '@daypicker/react/locale';
 import { useState } from 'react';
 
 import { cn, formatPeriodLabel, isSameMonth, startOfDay, WEEKDAY_LABELS } from '../lib';
@@ -44,6 +45,7 @@ export function DatePickerCalendar({
         mode="single"
         autoFocus
         required
+        locale={ko}
         selected={selected}
         onSelect={onSelect}
         month={month}

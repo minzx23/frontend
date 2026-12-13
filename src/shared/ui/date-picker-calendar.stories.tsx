@@ -105,3 +105,14 @@ export const NavigateKeepsMonth: Story = {
     await expect(canvas.getByText('2026년 12월')).toBeInTheDocument();
   },
 };
+
+// 스크린리더용 날짜 이름이 한국어로 나온다
+export const KoreanLabels: Story = {
+  args: { selected: new Date(2026, 10, 24) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('button', { name: /2026년 11월 24일 화요일, 선택됨/ }),
+    ).toBeInTheDocument();
+  },
+};
