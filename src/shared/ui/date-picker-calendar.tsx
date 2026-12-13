@@ -29,6 +29,13 @@ export function DatePickerCalendar({
   const today = startOfDay(new Date());
   const [month, setMonth] = useState(selected ?? today);
 
+  const selectedTime = selected?.getTime();
+  const [prevSelectedTime, setPrevSelectedTime] = useState(selectedTime);
+  if (selectedTime !== prevSelectedTime) {
+    setPrevSelectedTime(selectedTime);
+    if (selected) setMonth(selected);
+  }
+
   const canPickToday = !minDate || today >= startOfDay(minDate);
 
   return (
@@ -38,10 +45,7 @@ export function DatePickerCalendar({
         autoFocus
         required
         selected={selected}
-        onDayClick={(date, modifiers) => {
-          if (modifiers.disabled) return;
-          onSelect(date);
-        }}
+        onSelect={onSelect}
         month={month}
         onMonthChange={setMonth}
         weekStartsOn={0}

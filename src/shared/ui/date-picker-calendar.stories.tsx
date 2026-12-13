@@ -70,3 +70,38 @@ export const OutsideDaysDisabled: Story = {
     await expect(args.onSelect).not.toHaveBeenCalled();
   },
 };
+
+// 바깥에서 선택값이 다른 달로 바뀌면 그 달로 이동한다
+export const SyncWithExternalValue: Story = {
+  args: { selected: new Date(2026, 10, 24) },
+  render: function Render(args) {
+    const [selected, setSelected] = useState(args.selected);
+    return (
+      <div className="flex flex-col gap-16">
+        <button type="button" onClick={() => setSelected(new Date(2027, 0, 10))}>
+          2027년 1월 10일로 변경
+        </button>
+        <DatePickerCalendar {...args} selected={selected} onSelect={setSelected} />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('2026년 11월')).toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', { name: '2027년 1월 10일로 변경' }));
+
+    await expect(canvas.getByText('2027년 1월')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-selected] button')).toHaveTextContent('10');
+  },
+};
+
+// ‹ ›로 달을 넘겨도 선택값이 그대로면 선택된 달로 돌아가지 않는다
+export const NavigateKeepsMonth: Story = {
+  args: { selected: new Date(2026, 10, 24) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '다음 달' }));
+    await expect(canvas.getByText('2026년 12월')).toBeInTheDocument();
+  },
+};
