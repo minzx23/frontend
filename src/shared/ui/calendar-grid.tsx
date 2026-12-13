@@ -98,13 +98,13 @@ export function CalendarGrid({
     const offset = KEY_OFFSET[event.key];
     if (offset !== undefined) {
       event.preventDefault();
-      moveFocus(addDays(activeDate, offset));
+      moveFocus(addDays(baseDate, offset));
       return;
     }
 
     if ((event.key === 'Enter' || event.key === ' ') && target === cell) {
       event.preventDefault();
-      onDateActivate?.(activeDate);
+      onDateActivate?.(baseDate);
     }
   };
 
