@@ -4,6 +4,7 @@ import {
   DAYS_IN_WEEK,
   isSameDay,
   isSameMonth,
+  startOfMonth,
   startOfWeek,
   WEEKDAY_LABELS,
 } from './calendar-date';
@@ -17,7 +18,8 @@ export function shiftPeriod(date: Date, unit: PeriodUnit, amount: number) {
     case 'week':
       return addDays(date, amount * DAYS_IN_WEEK);
     case 'month':
-      return addMonths(date, amount);
+      // 1일 기준으로 이동해 31일 → 2월 28일 → 3월 28일처럼 날짜가 줄어드는 걸 막는다
+      return addMonths(startOfMonth(date), amount);
   }
 }
 
