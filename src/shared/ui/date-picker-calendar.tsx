@@ -100,8 +100,10 @@ export function DatePickerCalendar({
           className="text-text-primary"
           disabled={!canPickToday}
           onClick={() => {
-            setMonth(today);
-            onSelect(today);
+            const now = startOfDay(new Date());
+            if (minDate && now < startOfDay(minDate)) return;
+            setMonth(now);
+            onSelect(now);
           }}
         >
           오늘
