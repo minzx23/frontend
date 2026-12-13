@@ -50,6 +50,8 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const selected = parseDateKey(value);
 
+  if (disabled && open) setOpen(false);
+
   return (
     <FieldFrame
       id={triggerId}
@@ -98,6 +100,7 @@ export function DatePicker({
               selected={selected}
               minDate={minDate}
               onSelect={(date) => {
+                if (disabled) return;
                 onValueChange(toDateKey(date));
                 setOpen(false);
               }}

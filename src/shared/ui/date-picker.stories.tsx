@@ -129,3 +129,42 @@ export const EscapeToClose: Story = {
     await expect(trigger).toHaveFocus();
   },
 };
+
+// 열린 상태에서 disabled가 되면 팝업이 닫히고 값이 바뀌지 않는다
+export const DisabledWhileOpen: Story = {
+  args: { value: '2026-11-24' },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    const [disabled, setDisabled] = useState(false);
+
+    return (
+      <div className="flex flex-col gap-16">
+        <button type="button" onClick={() => setDisabled(true)}>
+          비활성화
+        </button>
+        <DatePicker
+          {...args}
+          value={value}
+          disabled={disabled}
+          onValueChange={(next) => {
+            setValue(next);
+            args.onValueChange(next);
+          }}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole('button', { name: /마감일/ }));
+    await screen.findByRole('dialog', { name: '날짜 선택' });
+
+    // 팝업이 열린 채로 부모가 disabled로 바꾼다
+    canvas.getByRole('button', { name: '비활성화' }).click();
+
+    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: /마감일/ })).toBeDisabled();
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+  },
+};
