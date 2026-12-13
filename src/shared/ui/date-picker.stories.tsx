@@ -9,6 +9,7 @@ const meta = {
   component: DatePicker,
   parameters: { layout: 'centered' },
   args: {
+    onBlur: fn(),
     label: '마감일',
     value: '',
     onValueChange: fn(),
@@ -166,5 +167,29 @@ export const DisabledWhileOpen: Story = {
     await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: /마감일/ })).toBeDisabled();
     await expect(args.onValueChange).not.toHaveBeenCalled();
+  },
+};
+
+// 달력을 열 때는 blur가 아니고, DatePicker 밖으로 나갈 때만 blur
+export const BlurOnlyWhenLeaving: Story = {
+  args: { value: '2026-11-24' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /마감일/ });
+
+    // 열기 → 포커스가 달력 안으로 가도 blur 아님
+    await userEvent.click(trigger);
+    await screen.findByRole('dialog', { name: '날짜 선택' });
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(args.onBlur).not.toHaveBeenCalled();
+
+    // Esc로 닫고 트리거로 복귀 → 여전히 blur 아님
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+    await expect(args.onBlur).not.toHaveBeenCalled();
+
+    // Tab으로 DatePicker를 떠남 → 이때 blur
+    await userEvent.tab();
+    await expect(args.onBlur).toHaveBeenCalledOnce();
   },
 };

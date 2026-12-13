@@ -50,6 +50,11 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const selected = parseDateKey(value);
 
+  const popoverId = `${triggerId}-popover`;
+
+  const isInsidePopover = (node: EventTarget | null) =>
+    node instanceof Node && Boolean(document.getElementById(popoverId)?.contains(node));
+
   if (disabled && open) setOpen(false);
 
   return (
@@ -68,7 +73,10 @@ export function DatePicker({
             id={triggerId}
             type="button"
             disabled={disabled}
-            onBlur={onBlur}
+            onBlur={(event) => {
+              if (open || isInsidePopover(event.relatedTarget)) return;
+              onBlur?.();
+            }}
             aria-invalid={status === 'error' || undefined}
             aria-describedby={describedBy(triggerId, Boolean(helper), ariaDescribedBy)}
             className={cn(
@@ -90,11 +98,19 @@ export function DatePicker({
 
         <Popover.Portal>
           <Popover.Content
+            id={popoverId}
             align="start"
             sideOffset={8}
             aria-label="날짜 선택"
             onOpenAutoFocus={(event) => event.preventDefault()}
             className="z-50 rounded-lg border border-border-subtle bg-bg-card p-16 shadow-popover outline-none"
+            onBlur={(event) => {
+              const next = event.relatedTarget;
+              // 팝업 안에서 이동하거나 트리거로 돌아가는 건 아직 DatePicker 안으로 취급
+              if (next instanceof Node && event.currentTarget.contains(next)) return;
+              if (next instanceof HTMLElement && next.id === triggerId) return;
+              onBlur?.();
+            }}
           >
             <DatePickerCalendar
               selected={selected}
