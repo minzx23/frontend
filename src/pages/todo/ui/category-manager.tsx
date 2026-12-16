@@ -5,7 +5,13 @@ import { useForm } from 'react-hook-form';
 import { cn } from '@/shared/lib';
 import { Button, ConfirmDialog, Input } from '@/shared/ui';
 
-import { Category, CategoryNameValues, createCategoryNameSchema } from '../model/category';
+import { getCategoryErrorMessage } from '../api/category-query';
+import {
+  type Category,
+  CATEGORY_NAME_MAX_LENGTH,
+  type CategoryNameValues,
+  createCategoryNameSchema,
+} from '../model/category';
 import { CategoryRow } from './category-row';
 import { CategoryRowEditor } from './category-row-editor';
 
@@ -36,6 +42,7 @@ export function CategoryManager({
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<CategoryNameValues>({
     resolver: zodResolver(schema),
@@ -43,8 +50,12 @@ export function CategoryManager({
   });
 
   const submit = handleSubmit(async ({ name }) => {
-    await onAdd(name);
-    reset();
+    try {
+      await onAdd(name);
+      reset();
+    } catch (error) {
+      setError('name', { message: getCategoryErrorMessage(error) });
+    }
   });
 
   return (
@@ -60,7 +71,9 @@ export function CategoryManager({
             placeholder="예: 토익, 졸업 작품"
             className="flex-1"
             status={errors.name ? 'error' : 'default'}
-            helper={errors.name?.message ?? '1~10자 · 같은 이름은 만들 수 없어요'}
+            helper={
+              errors.name?.message ?? `1~${CATEGORY_NAME_MAX_LENGTH}자 · 같은 이름은 만들 수 없어요`
+            }
             {...register('name')}
           />
 
@@ -79,8 +92,8 @@ export function CategoryManager({
           )}
         >
           {categories.map((category) => (
-            <li key={category.id}>
-              {editingId === category.id ? (
+            <li key={category.categoryId}>
+              {editingId === category.categoryId ? (
                 <CategoryRowEditor
                   defaultName={category.name}
                   otherNames={names.filter((name) => name !== category.name)}
@@ -94,7 +107,7 @@ export function CategoryManager({
                 <CategoryRow
                   name={category.name}
                   todoCount={category.todoCount}
-                  onEdit={() => setEditingId(category.id)}
+                  onEdit={() => setEditingId(category.categoryId)}
                   onDelete={() => {
                     setDeleteFailed(false);
                     setDeleting(category);
