@@ -16,6 +16,7 @@ const PRIORITY_OPTIONS = [
 export type TodoFormProps = {
   mode: 'create' | 'edit';
   categories: { categoryId: number; name: string }[];
+  categoriesLoaded?: boolean;
   defaultValues?: TodoFormValues;
   onSubmit: (values: TodoFormValues) => Promise<void> | void;
   onCancel: () => void;
@@ -33,6 +34,7 @@ function RequiredLabel({ children }: { children: string }) {
 export function TodoForm({
   mode,
   categories,
+  categoriesLoaded = true,
   defaultValues = EMPTY_TODO_FORM,
   onSubmit,
   onCancel,
@@ -51,11 +53,12 @@ export function TodoForm({
   });
 
   useEffect(() => {
+    if (!categoriesLoaded) return;
     const current = getValues('categoryName');
     if (current && !categories.some((category) => category.name === current)) {
       setValue('categoryName', '', { shouldDirty: true });
     }
-  }, [categories, getValues, setValue]);
+  }, [categories, categoriesLoaded, getValues, setValue]);
 
   return (
     <form

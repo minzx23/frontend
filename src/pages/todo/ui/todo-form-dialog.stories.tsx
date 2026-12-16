@@ -104,3 +104,16 @@ export const SubmitFailed: Story = {
     await expect(screen.getByRole('dialog', { name: 'To-do 수정' })).toBeInTheDocument();
   },
 };
+
+// 카테고리를 불러오는 중에는 기존 카테고리를 지우지 않는다
+export const CategoriesLoading: Story = {
+  args: { todo: editingTodo, categories: [], categoriesLoaded: false },
+  play: async ({ args }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'To-do 수정' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryName: '디자인' }),
+    );
+  },
+};

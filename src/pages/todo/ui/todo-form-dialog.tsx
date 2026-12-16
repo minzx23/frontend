@@ -16,6 +16,7 @@ export type TodoFormDialogProps = {
   onOpenChange: (open: boolean) => void;
   todo?: TodoDetail | null;
   categories: { categoryId: number; name: string }[];
+  categoriesLoaded?: boolean;
   onSubmit: (values: TodoFormValues) => Promise<void> | void;
 };
 
@@ -24,6 +25,7 @@ export function TodoFormDialog({
   onOpenChange,
   todo,
   categories,
+  categoriesLoaded,
   onSubmit,
 }: TodoFormDialogProps) {
   const mode = todo ? 'edit' : 'create';
@@ -41,9 +43,11 @@ export function TodoFormDialog({
         </DialogHeader>
 
         <TodoForm
-          key={todo?.todoId ?? 'new'}
+          // 같은 To-do도 서버 값이 바뀌면 최신 값으로 폼을 다시 만든다
+          key={todo ? JSON.stringify(todo) : 'new'}
           mode={mode}
           categories={categories}
+          categoriesLoaded={categoriesLoaded}
           defaultValues={todo ? toTodoFormValues(todo) : undefined}
           onCancel={() => onOpenChange(false)}
           onSubmit={async (values) => {
