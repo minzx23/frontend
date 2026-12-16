@@ -13,6 +13,12 @@ function invalidateTodoViews(queryClient: QueryClient) {
   ]);
 }
 
+function removeTodoDetailIfNotFound(queryClient: QueryClient, todoId: number, error: unknown) {
+  if (isApiError(error) && error.code === 'TODO_NOT_FOUND') {
+    queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
+  }
+}
+
 export function useCreateTodo() {
   const queryClient = useQueryClient();
   // 본문별로 키를 기억한다
@@ -46,12 +52,7 @@ export function useUpdateTodo() {
     mutationFn: async ({ todoId, body }: { todoId: number; body: Partial<TodoBody> }) => {
       await apiClient.patch(`/todos/${todoId}`, body);
     },
-    onError: (error, { todoId }) => {
-      // 이미 삭제된 To-do면 상세 캐시를 버려서 404를 다시 부르지 않게 한다.
-      if (isApiError(error) && error.code === 'TODO_NOT_FOUND') {
-        queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
-      }
-    },
+    onError: (error, { todoId }) => removeTodoDetailIfNotFound(queryClient, todoId, error),
     onSettled: () => invalidateTodoViews(queryClient),
   });
 }
@@ -65,6 +66,7 @@ export function useDeleteTodo() {
     onSuccess: (_, todoId) => {
       queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
     },
+    onError: (error, todoId) => removeTodoDetailIfNotFound(queryClient, todoId, error),
     onSettled: () => invalidateTodoViews(queryClient),
   });
 }
@@ -110,6 +112,7 @@ export function useToggleTodoCompletion() {
     },
     onError: (error, { todoId, completed }, snapshot) => {
       if (!snapshot || !isCurrentSession(snapshot.sessionId)) return;
+      removeTodoDetailIfNotFound(queryClient, todoId, error);
       if (isApiError(error) && error.code === 'TODO_STATE_CONFLICT') return;
       setTodoCompletion(queryClient, todoId, !completed);
     },
