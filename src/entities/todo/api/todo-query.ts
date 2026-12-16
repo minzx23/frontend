@@ -19,6 +19,11 @@ export const calendarQueryKeys = {
     [...calendarQueryKeys.all, { startDate, endDate }] as const,
 };
 
+// 카테고리 API는 pages/todo에 있지만, entities가 pages를 import할 수 없어 키만 여기 둔다
+export const categoryQueryKeys = {
+  all: ['categories'] as const,
+};
+
 async function getTodos(params: TodoListParams) {
   const response = await apiClient.get<TodoListPage>('/todos', { params });
   return response.data;

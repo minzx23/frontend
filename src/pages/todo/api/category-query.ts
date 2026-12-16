@@ -1,11 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { todoQueryKeys } from '@/entities/todo';
+import { categoryQueryKeys, todoQueryKeys } from '@/entities/todo';
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 
 import { type Category, CATEGORY_NAME_MAX_LENGTH } from '../model/category';
-
-export const categoryQueryKeys = { all: ['categories'] as const };
 
 async function getCategories() {
   const response = await apiClient.get<{ category: Category[] }>('/category');

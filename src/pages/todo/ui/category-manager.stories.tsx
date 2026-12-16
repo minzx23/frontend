@@ -115,7 +115,10 @@ export const DeleteFailed: Story = {
     await userEvent.click(within(confirm).getByRole('button', { name: '삭제하기' }));
 
     // 창은 열린 채로 실패 문구가 보이고, 다시 시도할 수 있다
-    await expect(await within(confirm).findByRole('alert')).toHaveTextContent('삭제하지 못했어요');
+    // ApiError가 아닌 실패(네트워크)는 getCategoryErrorMessage가 이 문구를 준다
+    await expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+      '네트워크 연결을 확인해 주세요.',
+    );
     await expect(within(confirm).getByRole('button', { name: '삭제하기' })).toBeEnabled();
   },
 };

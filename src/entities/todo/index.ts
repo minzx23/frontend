@@ -4,7 +4,13 @@ export {
   useToggleTodoCompletion,
   useUpdateTodo,
 } from './api/todo-mutation';
-export { calendarQueryKeys, todoQueryKeys, useTodo, useTodos } from './api/todo-query';
+export {
+  calendarQueryKeys,
+  categoryQueryKeys,
+  todoQueryKeys,
+  useTodo,
+  useTodos,
+} from './api/todo-query';
 export type {
   Todo,
   TodoBody,

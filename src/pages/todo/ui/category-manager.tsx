@@ -33,7 +33,7 @@ export function CategoryManager({
   const inputId = useId();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
-  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const names = useMemo(() => categories.map((category) => category.name), [categories]);
   const schema = useMemo(() => createCategoryNameSchema(names), [names]);
@@ -109,7 +109,7 @@ export function CategoryManager({
                   todoCount={category.todoCount}
                   onEdit={() => setEditingId(category.categoryId)}
                   onDelete={() => {
-                    setDeleteFailed(false);
+                    setDeleteError(null);
                     setDeleting(category);
                   }}
                 />
@@ -126,9 +126,9 @@ export function CategoryManager({
           <>
             이 카테고리의 To-do {deleting?.todoCount ?? 0}개는 지워지지 않고 '카테고리 없음'으로
             옮겨져요.
-            {deleteFailed && (
+            {deleteError && (
               <span role="alert" className="mt-8 block text-text-danger">
-                삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+                {deleteError}
               </span>
             )}
           </>
@@ -137,11 +137,11 @@ export function CategoryManager({
         confirmLabel="삭제하기"
         onConfirm={async () => {
           if (!deleting) return;
-          setDeleteFailed(false);
+          setDeleteError(null);
           try {
             await onDelete(deleting);
           } catch (error) {
-            setDeleteFailed(true);
+            setDeleteError(getCategoryErrorMessage(error));
             throw error;
           }
         }}

@@ -1,16 +1,20 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 
 import type { TodoBody, TodoDetail, TodoListPage } from '../model/todo';
-import { calendarQueryKeys, todoQueryKeys } from './todo-query';
+import { calendarQueryKeys, categoryQueryKeys, todoQueryKeys } from './todo-query';
 
-function invalidateTodoViews(queryClient: QueryClient) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: todoQueryKeys.all }),
-    queryClient.invalidateQueries({ queryKey: calendarQueryKeys.all }),
-  ]);
+function invalidateTodoViews(queryClient: QueryClient, { withCategories = false } = {}) {
+  const keys: QueryKey[] = [todoQueryKeys.all, calendarQueryKeys.all];
+  if (withCategories) keys.push(categoryQueryKeys.all);
+  return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
 function removeTodoDetailIfNotFound(queryClient: QueryClient, todoId: number, error: unknown) {
@@ -42,7 +46,7 @@ export function useCreateTodo() {
       // 성공한 본문의 키만 지운다
       idempotencyKeys.delete(JSON.stringify(body));
     },
-    onSettled: () => invalidateTodoViews(queryClient),
+    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
   });
 }
 
@@ -53,7 +57,7 @@ export function useUpdateTodo() {
       await apiClient.patch(`/todos/${todoId}`, body);
     },
     onError: (error, { todoId }) => removeTodoDetailIfNotFound(queryClient, todoId, error),
-    onSettled: () => invalidateTodoViews(queryClient),
+    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
   });
 }
 
@@ -67,7 +71,7 @@ export function useDeleteTodo() {
       queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
     },
     onError: (error, todoId) => removeTodoDetailIfNotFound(queryClient, todoId, error),
-    onSettled: () => invalidateTodoViews(queryClient),
+    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
   });
 }
 
