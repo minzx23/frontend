@@ -65,9 +65,17 @@ export const Open: Story = {
 
 export const NoTodos: Story = {
   args: { today: [], upcoming: [] },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: '무엇에 몰입할까요?' }));
-    await expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
+
+    const items = await screen.findAllByRole('menuitem');
+    await expect(items.map((item) => item.textContent?.trim())).toEqual([
+      '새 To-do 추가',
+      '할 일 없이 시작',
+    ]);
+
+    await userEvent.click(screen.getByRole('menuitem', { name: '할 일 없이 시작' }));
+    await expect(args.onSelect).toHaveBeenCalledWith(null);
   },
 };
 
