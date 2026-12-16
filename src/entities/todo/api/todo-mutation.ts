@@ -1,0 +1,112 @@
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+
+import { apiClient, isApiError } from '@/shared/api';
+
+import type { TodoBody, TodoDetail, TodoListPage } from '../model/todo';
+import { calendarQueryKeys, todoQueryKeys } from './todo-query';
+
+function invalidateTodoViews(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: todoQueryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: calendarQueryKeys.all }),
+  ]);
+}
+
+export function useCreateTodo() {
+  const queryClient = useQueryClient();
+  // 본문이 같으면 같은 키를 다시 쓴다.
+  // 더블클릭이나 실패 뒤 재시도도 서버에서 한 건으로 처리된다.
+  const pending = useRef<{ body: string; key: string } | null>(null);
+
+  return useMutation({
+    mutationFn: async (body: TodoBody) => {
+      const serialized = JSON.stringify(body);
+      if (pending.current?.body !== serialized) {
+        pending.current = { body: serialized, key: crypto.randomUUID() };
+      }
+      await apiClient.post('/todos', body, {
+        headers: { 'Idempotency-Key': pending.current.key },
+      });
+    },
+    onSuccess: () => {
+      pending.current = null;
+    },
+    onSettled: () => invalidateTodoViews(queryClient),
+  });
+}
+
+export function useUpdateTodo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ todoId, body }: { todoId: number; body: Partial<TodoBody> }) => {
+      await apiClient.patch(`/todos/${todoId}`, body);
+    },
+    onError: (error, { todoId }) => {
+      // 이미 삭제된 To-do면 상세 캐시를 버려서 404를 다시 부르지 않게 한다.
+      if (isApiError(error) && error.code === 'TODO_NOT_FOUND') {
+        queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
+      }
+    },
+    onSettled: () => invalidateTodoViews(queryClient),
+  });
+}
+
+export function useDeleteTodo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (todoId: number) => {
+      await apiClient.delete(`/todos/${todoId}`);
+    },
+    onSuccess: (_, todoId) => {
+      queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
+    },
+    onSettled: () => invalidateTodoViews(queryClient),
+  });
+}
+
+const completionMutationKey = [...todoQueryKeys.all, 'completion'] as const;
+
+export function useToggleTodoCompletion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: completionMutationKey,
+    mutationFn: async ({ todoId, completed }: { todoId: number; completed: boolean }) => {
+      await apiClient.patch(`/todos/${todoId}/completion`, { isCompleted: completed });
+    },
+    onMutate: async ({ todoId, completed }) => {
+      // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않게 먼저 멈춘다.
+      await queryClient.cancelQueries({ queryKey: todoQueryKeys.all });
+      const previousLists = queryClient.getQueriesData<TodoListPage>({
+        queryKey: todoQueryKeys.lists(),
+      });
+      const previousDetail = queryClient.getQueryData<TodoDetail>(todoQueryKeys.detail(todoId));
+
+      queryClient.setQueriesData<TodoListPage>({ queryKey: todoQueryKeys.lists() }, (page) =>
+        page
+          ? {
+              ...page,
+              todo: page.todo.map((todo) =>
+                todo.todoId === todoId ? { ...todo, completed } : todo,
+              ),
+            }
+          : page,
+      );
+      queryClient.setQueryData<TodoDetail>(todoQueryKeys.detail(todoId), (detail) =>
+        detail ? { ...detail, completed } : detail,
+      );
+      return { previousLists, previousDetail };
+    },
+    onError: (error, { todoId }, snapshot) => {
+      if (!snapshot || (isApiError(error) && error.code === 'TODO_STATE_CONFLICT')) return;
+      snapshot.previousLists.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      queryClient.setQueryData(todoQueryKeys.detail(todoId), snapshot.previousDetail);
+    },
+    onSettled: () => {
+      // 연달아 체크할 때는 마지막 요청이 끝난 뒤 한 번만 재조회해야 중간 응답이 체크를 되돌리지 않는다.
+      if (queryClient.isMutating({ mutationKey: completionMutationKey }) === 1) {
+        void invalidateTodoViews(queryClient);
+      }
+    },
+  });
+}
