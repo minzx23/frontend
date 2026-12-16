@@ -75,10 +75,27 @@ function isCurrentSession(sessionId: number) {
   return useAuthSession.getState().sessionId === sessionId;
 }
 
+// 목록과 상세 캐시에서 한 To-do의 완료 상태만 바꾼다.
+function setTodoCompletion(queryClient: QueryClient, todoId: number, completed: boolean) {
+  queryClient.setQueriesData<TodoListPage>({ queryKey: todoQueryKeys.lists() }, (page) =>
+    page
+      ? {
+          ...page,
+          todo: page.todo.map((todo) => (todo.todoId === todoId ? { ...todo, completed } : todo)),
+        }
+      : page,
+  );
+  queryClient.setQueryData<TodoDetail>(todoQueryKeys.detail(todoId), (detail) =>
+    detail ? { ...detail, completed } : detail,
+  );
+}
+
 export function useToggleTodoCompletion() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: completionMutationKey,
+    // 완료 요청은 한 번에 하나씩 보낸다
+    scope: { id: 'todo-completion' },
     mutationFn: async ({ todoId, completed }: { todoId: number; completed: boolean }) => {
       await apiClient.patch(`/todos/${todoId}/completion`, { isCompleted: completed });
     },
@@ -86,34 +103,15 @@ export function useToggleTodoCompletion() {
       const sessionId = useAuthSession.getState().sessionId;
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않게 먼저 멈춘다.
       await queryClient.cancelQueries({ queryKey: todoQueryKeys.all });
-      const previousLists = queryClient.getQueriesData<TodoListPage>({
-        queryKey: todoQueryKeys.lists(),
-      });
-      const previousDetail = queryClient.getQueryData<TodoDetail>(todoQueryKeys.detail(todoId));
 
       // 기다리는 사이에 계정이 바뀌면 새 계정 캐시에 낙관적 값 넣지 않는다
-      if (!isCurrentSession(sessionId)) return { sessionId, previousLists, previousDetail };
-
-      queryClient.setQueriesData<TodoListPage>({ queryKey: todoQueryKeys.lists() }, (page) =>
-        page
-          ? {
-              ...page,
-              todo: page.todo.map((todo) =>
-                todo.todoId === todoId ? { ...todo, completed } : todo,
-              ),
-            }
-          : page,
-      );
-      queryClient.setQueryData<TodoDetail>(todoQueryKeys.detail(todoId), (detail) =>
-        detail ? { ...detail, completed } : detail,
-      );
-      return { sessionId, previousLists, previousDetail };
+      if (isCurrentSession(sessionId)) setTodoCompletion(queryClient, todoId, completed);
+      return { sessionId };
     },
-    onError: (error, { todoId }, snapshot) => {
+    onError: (error, { todoId, completed }, snapshot) => {
       if (!snapshot || !isCurrentSession(snapshot.sessionId)) return;
       if (isApiError(error) && error.code === 'TODO_STATE_CONFLICT') return;
-      snapshot.previousLists.forEach(([key, data]) => queryClient.setQueryData(key, data));
-      queryClient.setQueryData(todoQueryKeys.detail(todoId), snapshot.previousDetail);
+      setTodoCompletion(queryClient, todoId, !completed);
     },
     onSettled: (_data, _error, _variables, snapshot) => {
       // 계정이 바뀌면 app-providers가 새로 받으므로 아무것도 하지 않는다
