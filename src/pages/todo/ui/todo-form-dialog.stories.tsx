@@ -30,6 +30,7 @@ const meta = {
     open: true,
     onOpenChange: fn(),
     categories,
+    categoriesLoaded: true,
     onSubmit: fn(),
   },
   parameters: { layout: 'fullscreen' },

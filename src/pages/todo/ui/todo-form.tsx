@@ -16,7 +16,7 @@ const PRIORITY_OPTIONS = [
 export type TodoFormProps = {
   mode: 'create' | 'edit';
   categories: { categoryId: number; name: string }[];
-  categoriesLoaded?: boolean;
+  categoriesLoaded: boolean;
   defaultValues?: TodoFormValues;
   onSubmit: (values: TodoFormValues) => Promise<void> | void;
   onCancel: () => void;
@@ -34,7 +34,7 @@ function RequiredLabel({ children }: { children: string }) {
 export function TodoForm({
   mode,
   categories,
-  categoriesLoaded = true,
+  categoriesLoaded,
   defaultValues = EMPTY_TODO_FORM,
   onSubmit,
   onCancel,
@@ -50,6 +50,10 @@ export function TodoForm({
   } = useForm<TodoFormValues>({
     resolver: zodResolver(todoFormSchema),
     defaultValues,
+    // 서버 값이 바뀌면 입력되지 않은 칸만 최신 값으로 바꾼다
+    // 입력중인 칸은 그래도 두어 다시 마운트할 때처럼 입력이 사라지지 않는다
+    values: defaultValues,
+    resetOptions: { keepDirtyValues: true },
   });
 
   useEffect(() => {

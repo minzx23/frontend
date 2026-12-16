@@ -16,6 +16,7 @@ const meta = {
   args: {
     mode: 'create',
     categories,
+    categoriesLoaded: true,
     onSubmit: fn(),
     onCancel: fn(),
   },

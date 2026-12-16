@@ -16,7 +16,7 @@ export type TodoFormDialogProps = {
   onOpenChange: (open: boolean) => void;
   todo?: TodoDetail | null;
   categories: { categoryId: number; name: string }[];
-  categoriesLoaded?: boolean;
+  categoriesLoaded: boolean;
   onSubmit: (values: TodoFormValues) => Promise<void> | void;
 };
 
@@ -43,8 +43,7 @@ export function TodoFormDialog({
         </DialogHeader>
 
         <TodoForm
-          // 같은 To-do도 서버 값이 바뀌면 최신 값으로 폼을 다시 만든다
-          key={todo ? JSON.stringify(todo) : 'new'}
+          key={todo?.todoId ?? 'new'}
           mode={mode}
           categories={categories}
           categoriesLoaded={categoriesLoaded}
