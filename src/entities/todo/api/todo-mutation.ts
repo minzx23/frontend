@@ -1,5 +1,5 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useState } from 'react';
 
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 
@@ -15,22 +15,26 @@ function invalidateTodoViews(queryClient: QueryClient) {
 
 export function useCreateTodo() {
   const queryClient = useQueryClient();
-  // 본문이 같으면 같은 키를 다시 쓴다.
-  // 더블클릭이나 실패 뒤 재시도도 서버에서 한 건으로 처리된다.
-  const pending = useRef<{ body: string; key: string } | null>(null);
+  // 본문별로 키를 기억한다
+  // 응답을 받지 못한 요청을 다시 보내면 같은 키가 나가서 서버가 한 건으로 처리한다
+  // 다른 본문을 먼저 보내도 기존 키는 그대로 남는다
+  const [idempotencyKeys] = useState(() => new Map<string, string>());
 
   return useMutation({
     mutationFn: async (body: TodoBody) => {
       const serialized = JSON.stringify(body);
-      if (pending.current?.body !== serialized) {
-        pending.current = { body: serialized, key: crypto.randomUUID() };
+      let key = idempotencyKeys.get(serialized);
+      if (!key) {
+        key = crypto.randomUUID();
+        idempotencyKeys.set(serialized, key);
       }
       await apiClient.post('/todos', body, {
-        headers: { 'Idempotency-Key': pending.current.key },
+        headers: { 'Idempotency-Key': key },
       });
     },
-    onSuccess: () => {
-      pending.current = null;
+    onSuccess: (_data, body) => {
+      // 성공한 본문의 키만 지운다
+      idempotencyKeys.delete(JSON.stringify(body));
     },
     onSettled: () => invalidateTodoViews(queryClient),
   });
