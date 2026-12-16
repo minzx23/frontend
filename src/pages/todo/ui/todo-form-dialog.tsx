@@ -1,4 +1,4 @@
-import type { Todo } from '@/entities/todo';
+import type { TodoDetail } from '@/entities/todo';
 import {
   Dialog,
   DialogClose,
@@ -14,8 +14,8 @@ import { TodoForm } from './todo-form';
 export type TodoFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  todo?: Todo | null;
-  categories: { id: number; name: string }[];
+  todo?: TodoDetail | null;
+  categories: { categoryId: number; name: string }[];
   onSubmit: (values: TodoFormValues) => Promise<void> | void;
 };
 
@@ -41,14 +41,18 @@ export function TodoFormDialog({
         </DialogHeader>
 
         <TodoForm
-          key={todo?.id ?? 'new'}
+          key={todo?.todoId ?? 'new'}
           mode={mode}
           categories={categories}
           defaultValues={todo ? toTodoFormValues(todo) : undefined}
           onCancel={() => onOpenChange(false)}
           onSubmit={async (values) => {
-            await onSubmit(values);
-            onOpenChange(false);
+            try {
+              await onSubmit(values);
+              onOpenChange(false);
+            } catch {
+              // 실패하면 다시 시도할 수 있도록 열어 둔다
+            }
           }}
         />
       </DialogContent>
