@@ -4,7 +4,6 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useState } from 'react';
 
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 
@@ -25,26 +24,9 @@ function removeTodoDetailIfNotFound(queryClient: QueryClient, todoId: number, er
 
 export function useCreateTodo() {
   const queryClient = useQueryClient();
-  // 본문별로 키를 기억한다
-  // 응답을 받지 못한 요청을 다시 보내면 같은 키가 나가서 서버가 한 건으로 처리한다
-  // 다른 본문을 먼저 보내도 기존 키는 그대로 남는다
-  const [idempotencyKeys] = useState(() => new Map<string, string>());
-
   return useMutation({
     mutationFn: async (body: TodoBody) => {
-      const serialized = JSON.stringify(body);
-      let key = idempotencyKeys.get(serialized);
-      if (!key) {
-        key = crypto.randomUUID();
-        idempotencyKeys.set(serialized, key);
-      }
-      await apiClient.post('/todos', body, {
-        headers: { 'Idempotency-Key': key },
-      });
-    },
-    onSuccess: (_data, body) => {
-      // 성공한 본문의 키만 지운다
-      idempotencyKeys.delete(JSON.stringify(body));
+      await apiClient.post('/todos', body);
     },
     onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
   });
