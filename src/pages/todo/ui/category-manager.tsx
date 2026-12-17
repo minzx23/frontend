@@ -124,8 +124,7 @@ export function CategoryManager({
         title={`'${deleting?.name}' 카테고리를 삭제할까요?`}
         description={
           <>
-            이 카테고리의 To-do {deleting?.todoCount ?? 0}개는 지워지지 않고 '카테고리 없음'으로
-            옮겨져요.
+            이 카테고리의 To-do {deleting?.todoCount ?? 0}개는 지워지지 않고 '없음'으로 옮겨져요.
             {deleteError && (
               <span role="alert" className="mt-8 block text-text-danger">
                 {deleteError}
