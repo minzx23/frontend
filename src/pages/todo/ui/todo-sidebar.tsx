@@ -10,7 +10,7 @@ export type TodoSidebarCategory = {
 
 export type TodoSidebarProps = {
   view: TodoView;
-  counts: { today: number; expected: number; all: number };
+  counts: { today?: number; expected?: number; all?: number };
   categories: TodoSidebarCategory[];
   onViewChange: (view: TodoView) => void;
   onManageCategories: () => void;

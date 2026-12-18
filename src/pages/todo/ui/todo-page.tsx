@@ -27,9 +27,9 @@ export function TodoPage() {
   const view = parseTodoView(searchParams);
   const sort = parseTodoSort(searchParams);
 
-  const todayCount = useTodos({ status: 'TODAY', size: 1 }).data?.totalElements ?? 0;
-  const expectedCount = useTodos({ status: 'EXPECTED', size: 1 }).data?.totalElements ?? 0;
-  const allCount = useTodos({ size: 1 }).data?.totalElements ?? 0;
+  const todayCount = useTodos({ status: 'TODAY', size: 1 }).data?.totalElements;
+  const expectedCount = useTodos({ status: 'EXPECTED', size: 1 }).data?.totalElements;
+  const allCount = useTodos({ size: 1 }).data?.totalElements;
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data ?? [];
   const createCategory = useCreateCategory();
