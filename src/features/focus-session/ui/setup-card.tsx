@@ -26,6 +26,7 @@ export type SetupCardProps = {
   pending?: boolean;
   todosLoading?: boolean;
   initialTodoId?: number | null;
+  linkedTodo?: Todo | null;
 };
 
 export function SetupCard({
@@ -36,10 +37,15 @@ export function SetupCard({
   pending,
   todosLoading,
   initialTodoId = null,
+  linkedTodo = null,
 }: SetupCardProps) {
   const [todoId, setTodoId] = useState<number | null>(initialTodoId);
   // 목록에서 사라진 To-do는 선택에서도 빠지도록 id로 찾는다.
-  const todo = [...today, ...upcoming].find((item) => item.todoId === todoId) ?? null;
+  // 집중 버튼으로 선택된 To-do는 드롭다운에 표시하지 않는다.
+  const todo =
+    [...today, ...upcoming, ...(linkedTodo ? [linkedTodo] : [])].find(
+      (item) => item.todoId === todoId,
+    ) ?? null;
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [breakMinutes, setBreakMinutes] = useState(5);
   const [cycles, setCycles] = useState(4);
