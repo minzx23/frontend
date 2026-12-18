@@ -16,6 +16,7 @@ import { type TodoFormValues, toTodoBody } from '../model/todo-form';
 import { getTodoViewTitle, parseTodoView } from '../model/todo-view';
 import { TodoDeleteDialog } from './todo-delete-dialog';
 import { TodoDetailCard } from './todo-detail-card';
+import { TodoFocusRecords } from './todo-focus-records';
 import { TodoFormDialog } from './todo-form-dialog';
 
 function parseTodoId(value: string | undefined) {
@@ -90,13 +91,18 @@ export function TodoDetailView() {
       return <p className="py-48 text-center text-label text-text-secondary">불러오는 중…</p>;
     }
     return (
-      <TodoDetailCard
-        todo={todoQuery.data}
-        onToggle={handleToggle}
-        onEdit={() => setEditOpen(true)}
-        onDelete={() => setDeleteOpen(true)}
-        onFocusStart={() => navigate('/focus')}
-      />
+      <>
+        <TodoDetailCard
+          todo={todoQuery.data}
+          onToggle={handleToggle}
+          onEdit={() => setEditOpen(true)}
+          onDelete={() => setDeleteOpen(true)}
+          onFocusStart={() =>
+            navigate({ pathname: '/focus', search: `?todoId=${todoQuery.data.todoId}` })
+          }
+        />
+        <TodoFocusRecords todoId={todoQuery.data.todoId} />
+      </>
     );
   };
 

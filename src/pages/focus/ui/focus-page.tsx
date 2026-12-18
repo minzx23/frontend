@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import {
   type FocusSetting,
@@ -20,8 +20,15 @@ import { SetupCardSkeleton } from './setup-card-skeleton';
 
 const RECOVERY_MS = 5 * 60_000;
 
+function parseTodoId(value: string | null) {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 export function FocusPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTodoId = parseTodoId(searchParams.get('todoId'));
   const { data, isPending, isError, refetch } = useActiveFocusSession();
   const { session, disconnected, lastSeenAt, expired } = useFocusSessionConnection();
   const remainingSeconds = useRemainingSeconds();
@@ -172,12 +179,14 @@ export function FocusPage() {
         <>
           <h1 className="text-heading-1 text-text-primary">집중 시작</h1>
           <SetupCard
+            key={initialTodoId ?? 'none'}
             today={todayTodos?.todo.filter((todo) => !todo.completed) ?? []}
             upcoming={upcomingTodos?.todo.filter((todo) => !todo.completed) ?? []}
             onAddTodo={() => navigate('/todo')}
             onStart={handleStart}
             pending={startSession.isPending}
             todosLoading={isTodayTodosPending || isUpcomingTodosPending}
+            initialTodoId={initialTodoId}
           />
         </>
       )}

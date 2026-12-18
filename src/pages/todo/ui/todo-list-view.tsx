@@ -139,7 +139,9 @@ export function TodoListView() {
             collapsible={section.collapsible}
             onToggle={handleToggle}
             onOpen={handleOpen}
-            onFocusStart={() => navigate('/focus')}
+            onFocusStart={(todo) =>
+              navigate({ pathname: '/focus', search: `?todoId=${todo.todoId}` })
+            }
             onEdit={(todo) => {
               setEditingTodo(todo);
               setEditOpen(true);
