@@ -53,8 +53,8 @@ export function TodoListView() {
       : undefined;
   const title = getTodoViewTitle(view, categories);
 
-  const todos = (todosQuery.data?.todo ?? []).filter(
-    (todo) => !selectedCategory || todo.name === selectedCategory.name,
+  const todos = (todosQuery.data?.todo ?? []).filter((todo) =>
+    view.type === 'CATEGORY' ? todo.name === selectedCategory?.name : true,
   );
   const today = getTodayKey();
   const sections = buildTodoSections(view, todos, today);

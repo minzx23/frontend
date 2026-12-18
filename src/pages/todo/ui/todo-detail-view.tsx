@@ -8,6 +8,7 @@ import {
   useToggleTodoCompletion,
   useUpdateTodo,
 } from '@/entities/todo';
+import { isApiError } from '@/shared/api';
 import { Button, EmptyState, toast } from '@/shared/ui';
 
 import { useCategories } from '../api/category-query';
@@ -74,10 +75,12 @@ export function TodoDetailView() {
 
   const renderDetail = () => {
     if (todoId === null || todoQuery.isError) {
+      const notFound =
+        todoId === null || (isApiError(todoQuery.error) && todoQuery.error.status === 404);
       return (
         <EmptyState
           icon="list"
-          title="To-do를 찾을 수 없어요"
+          title={notFound ? 'To-do를 찾을 수 없어요' : 'To-do를 불러오지 못했어요'}
           description={todoQuery.isError ? getTodoErrorMessage(todoQuery.error) : undefined}
           action={<Button onClick={goBack}>목록으로</Button>}
         />
