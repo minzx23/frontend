@@ -7,13 +7,13 @@ import {
   type Todo,
   useCreateTodo,
   useDeleteTodo,
-  useTodos,
   useToggleTodoCompletion,
   useUpdateTodo,
 } from '@/entities/todo';
 import { Button, EmptyState, toast } from '@/shared/ui';
 
-import { useCategories } from '../api/category-query';
+import { getCategoryErrorMessage, useCategories } from '../api/category-query';
+import { useAllTodoPages } from '../api/todo-list-query';
 import { type TodoFormValues, toTodoBody } from '../model/todo-form';
 import { buildTodoSections, buildTodoSubtitle } from '../model/todo-section';
 import {
@@ -35,7 +35,7 @@ export function TodoListView() {
   const view = parseTodoView(searchParams);
   const sort = parseTodoSort(searchParams);
 
-  const todosQuery = useTodos(toTodoListParams(view, sort));
+  const todosQuery = useAllTodoPages(toTodoListParams(view, sort));
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data ?? [];
   const toggleCompletion = useToggleTodoCompletion();
@@ -116,7 +116,17 @@ export function TodoListView() {
         />
       );
     }
-    if (!todosQuery.data) {
+    if (view.type === 'CATEGORY' && categoriesQuery.isError) {
+      return (
+        <EmptyState
+          icon="list"
+          title="카테고리를 불러오지 못했어요"
+          description={getCategoryErrorMessage(categoriesQuery.error)}
+          action={<Button onClick={() => categoriesQuery.refetch()}>다시 시도</Button>}
+        />
+      );
+    }
+    if (!todosQuery.data || (view.type === 'CATEGORY' && !categoriesQuery.data)) {
       return <p className="py-48 text-center text-label text-text-secondary">불러오는 중…</p>;
     }
     if (todos.length === 0) {

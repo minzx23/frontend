@@ -47,7 +47,7 @@ export function parseTodoView(params: URLSearchParams): TodoListView {
 
 export function toTodoListParams(view: TodoListView, sort: TodoSort): TodoListParams {
   const status = view.type === 'TODAY' || view.type === 'EXPECTED' ? view.type : undefined;
-  return { status, sort: sort === 'LATEST' ? undefined : sort, page: 0, size: TODO_PAGE_SIZE };
+  return { status, sort: sort === 'LATEST' ? undefined : sort, size: TODO_PAGE_SIZE };
 }
 
 export function getTodoViewTitle(
