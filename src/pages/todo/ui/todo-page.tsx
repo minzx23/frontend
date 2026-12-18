@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useNavigate, useSearchParams } from 'react-router';
 
 import { useTodos } from '@/entities/todo';
 
 import {
+  getCategoryErrorMessage,
   useCategories,
   useCreateCategory,
   useDeleteCategory,
@@ -22,18 +23,30 @@ import { TodoSidebar } from './todo-sidebar';
 
 export function TodoPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const view = parseTodoView(searchParams);
   const sort = parseTodoSort(searchParams);
 
   const todayCount = useTodos({ status: 'TODAY', size: 1 }).data?.totalElements ?? 0;
   const expectedCount = useTodos({ status: 'EXPECTED', size: 1 }).data?.totalElements ?? 0;
   const allCount = useTodos({ size: 1 }).data?.totalElements ?? 0;
-  const categories = useCategories().data ?? [];
+  const categoriesQuery = useCategories();
+  const categories = categoriesQuery.data ?? [];
   const createCategory = useCreateCategory();
   const renameCategory = useRenameCategory();
   const deleteCategory = useDeleteCategory();
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+
+  const categoryMissing =
+    view.type === 'CATEGORY' &&
+    categoriesQuery.isSuccess &&
+    !categories.some((category) => category.categoryId === view.categoryId);
+
+  useEffect(() => {
+    if (categoryMissing) {
+      setSearchParams(toTodoSearch({ type: 'ALL' }, sort), { replace: true });
+    }
+  }, [categoryMissing, setSearchParams, sort]);
 
   // 상세에 있어도 목록(/todo)으로 돌아가며 보기를 바꾼다
   const goToView = (next: TodoListViewType) => {
@@ -48,16 +61,21 @@ export function TodoPage() {
     goToView(next);
   };
 
-  const handleAddCategory = async (name: string) => {
-    await createCategory.mutateAsync(name);
+  const withCategoryMessage = async (request: Promise<void>) => {
+    try {
+      await request;
+    } catch (error) {
+      throw new Error(getCategoryErrorMessage(error));
+    }
   };
 
-  const handleRenameCategory = async (category: Category, name: string) => {
-    await renameCategory.mutateAsync({ categoryId: category.categoryId, name });
-  };
+  const handleAddCategory = (name: string) => withCategoryMessage(createCategory.mutateAsync(name));
+
+  const handleRenameCategory = (category: Category, name: string) =>
+    withCategoryMessage(renameCategory.mutateAsync({ categoryId: category.categoryId, name }));
 
   const handleDeleteCategory = async (category: Category) => {
-    await deleteCategory.mutateAsync(category.categoryId);
+    await withCategoryMessage(deleteCategory.mutateAsync(category.categoryId));
     if (view.type === 'CATEGORY' && view.categoryId === category.categoryId) {
       goToView({ type: 'ALL' });
     }

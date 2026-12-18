@@ -5,12 +5,12 @@ import { useForm } from 'react-hook-form';
 import { cn } from '@/shared/lib';
 import { Button, ConfirmDialog, Input } from '@/shared/ui';
 
-import { getCategoryErrorMessage } from '../api/category-query';
 import {
   type Category,
   CATEGORY_NAME_MAX_LENGTH,
   type CategoryNameValues,
   createCategoryNameSchema,
+  getCategoryFailureMessage,
 } from '../model/category';
 import { CategoryRow } from './category-row';
 import { CategoryRowEditor } from './category-row-editor';
@@ -54,7 +54,7 @@ export function CategoryManager({
       await onAdd(name);
       reset();
     } catch (error) {
-      setError('name', { message: getCategoryErrorMessage(error) });
+      setError('name', { message: getCategoryFailureMessage(error) });
     }
   });
 
@@ -140,7 +140,7 @@ export function CategoryManager({
           try {
             await onDelete(deleting);
           } catch (error) {
-            setDeleteError(getCategoryErrorMessage(error));
+            setDeleteError(getCategoryFailureMessage(error));
             throw error;
           }
         }}
