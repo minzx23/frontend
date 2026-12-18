@@ -5,6 +5,7 @@ import {
   getTodayKey,
   getTodoErrorMessage,
   type Todo,
+  useAllTodos,
   useCreateTodo,
   useDeleteTodo,
   useToggleTodoCompletion,
@@ -13,7 +14,6 @@ import {
 import { Button, EmptyState, toast } from '@/shared/ui';
 
 import { getCategoryErrorMessage, useCategories } from '../api/category-query';
-import { useAllTodoPages } from '../api/todo-list-query';
 import { type TodoFormValues, toTodoBody } from '../model/todo-form';
 import { buildTodoSections, buildTodoSubtitle } from '../model/todo-section';
 import {
@@ -36,7 +36,7 @@ export function TodoListView() {
   const view = parseTodoView(searchParams);
   const sort = parseTodoSort(searchParams);
 
-  const todosQuery = useAllTodoPages(toTodoListParams(view, sort));
+  const todosQuery = useAllTodos(toTodoListParams(view, sort));
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data ?? [];
   const toggleCompletion = useToggleTodoCompletion();
