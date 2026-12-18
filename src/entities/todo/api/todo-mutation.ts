@@ -40,6 +40,19 @@ export function useUpdateTodo() {
     mutationFn: async ({ todoId, body }: { todoId: number; body: Partial<TodoBody> }) => {
       await apiClient.patch(`/todos/${todoId}`, body);
     },
+    onSuccess: (_, { todoId, body }) => {
+      queryClient.setQueriesData<TodoListPage>({ queryKey: todoQueryKeys.lists() }, (page) =>
+        page
+          ? {
+              ...page,
+              todo: page.todo.map((todo) => (todo.todoId === todoId ? { ...todo, ...body } : todo)),
+            }
+          : page,
+      );
+      queryClient.setQueryData<TodoDetail>(todoQueryKeys.detail(todoId), (detail) =>
+        detail ? { ...detail, ...body } : detail,
+      );
+    },
     onError: (error, { todoId }) => removeTodoDetailIfNotFound(queryClient, todoId, error),
     onSettled: () => {
       void invalidateTodoViews(queryClient, { withCategories: true });
