@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { useTodo } from '@/entities/todo';
 import {
   type FocusSetting,
   SetupCard,
@@ -45,6 +46,15 @@ export function FocusPage() {
     isPending: isUpcomingTodosPending,
     isError: isUpcomingTodosError,
   } = useAllTodos({ status: 'EXPECTED' });
+
+  const linkedTodo = useTodo(initialTodoId).data;
+  const todayList = todayTodos?.todo.filter((todo) => !todo.completed) ?? [];
+  const upcomingList = upcomingTodos?.todo.filter((todo) => !todo.completed) ?? [];
+
+  const linkedTodoMissing =
+    linkedTodo !== undefined &&
+    !linkedTodo.completed &&
+    ![...todayList, ...upcomingList].some((todo) => todo.todoId === linkedTodo.todoId);
 
   useEffect(() => {
     if (isTodayTodosError || isUpcomingTodosError) {
@@ -180,8 +190,8 @@ export function FocusPage() {
           <h1 className="text-heading-1 text-text-primary">집중 시작</h1>
           <SetupCard
             key={initialTodoId ?? 'none'}
-            today={todayTodos?.todo.filter((todo) => !todo.completed) ?? []}
-            upcoming={upcomingTodos?.todo.filter((todo) => !todo.completed) ?? []}
+            today={linkedTodoMissing ? [linkedTodo, ...todayList] : todayList}
+            upcoming={upcomingList}
             onAddTodo={() => navigate('/todo')}
             onStart={handleStart}
             pending={startSession.isPending}
