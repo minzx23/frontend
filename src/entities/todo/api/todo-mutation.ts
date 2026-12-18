@@ -28,7 +28,9 @@ export function useCreateTodo() {
     mutationFn: async (body: TodoBody) => {
       await apiClient.post('/todos', body);
     },
-    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
+    onSettled: () => {
+      void invalidateTodoViews(queryClient, { withCategories: true });
+    },
   });
 }
 
@@ -39,7 +41,9 @@ export function useUpdateTodo() {
       await apiClient.patch(`/todos/${todoId}`, body);
     },
     onError: (error, { todoId }) => removeTodoDetailIfNotFound(queryClient, todoId, error),
-    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
+    onSettled: () => {
+      void invalidateTodoViews(queryClient, { withCategories: true });
+    },
   });
 }
 
@@ -53,7 +57,9 @@ export function useDeleteTodo() {
       queryClient.removeQueries({ queryKey: todoQueryKeys.detail(todoId) });
     },
     onError: (error, todoId) => removeTodoDetailIfNotFound(queryClient, todoId, error),
-    onSettled: () => invalidateTodoViews(queryClient, { withCategories: true }),
+    onSettled: () => {
+      void invalidateTodoViews(queryClient, { withCategories: true });
+    },
   });
 }
 

@@ -29,7 +29,9 @@ export function useCreateCategory() {
     mutationFn: async (name: string) => {
       await apiClient.post('/category', { name });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: categoryQueryKeys.all }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: categoryQueryKeys.all });
+    },
   });
 }
 
@@ -49,7 +51,9 @@ export function useRenameCategory() {
     mutationFn: async ({ categoryId, name }: { categoryId: number; name: string }) => {
       await apiClient.patch(`/category/${categoryId}`, { name });
     },
-    onSettled: invalidate,
+    onSettled: () => {
+      void invalidate();
+    },
   });
 }
 
@@ -59,7 +63,9 @@ export function useDeleteCategory() {
     mutationFn: async (categoryId: number) => {
       await apiClient.delete(`/category/${categoryId}`);
     },
-    onSettled: invalidate,
+    onSettled: () => {
+      void invalidate();
+    },
   });
 }
 
