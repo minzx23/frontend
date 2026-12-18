@@ -16,6 +16,7 @@ import { type TodoFormValues, toTodoBody } from '../model/todo-form';
 import { getTodoViewTitle, parseTodoView } from '../model/todo-view';
 import { TodoDeleteDialog } from './todo-delete-dialog';
 import { TodoDetailCard } from './todo-detail-card';
+import { TodoDetailSkeleton } from './todo-detail-skeleton';
 import { TodoFocusRecords } from './todo-focus-records';
 import { TodoFormDialog } from './todo-form-dialog';
 
@@ -88,7 +89,7 @@ export function TodoDetailView() {
       );
     }
     if (!todoQuery.data) {
-      return <p className="py-48 text-center text-label text-text-secondary">불러오는 중…</p>;
+      return <TodoDetailSkeleton />;
     }
     return (
       <>

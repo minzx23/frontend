@@ -27,6 +27,7 @@ import {
 import { TodoDeleteDialog } from './todo-delete-dialog';
 import { TodoFormDialog } from './todo-form-dialog';
 import { TodoListSection } from './todo-list-section';
+import { TodoListSkeleton } from './todo-list-skeleton';
 import { TodoSortMenu } from './todo-sort-menu';
 
 export function TodoListView() {
@@ -127,7 +128,7 @@ export function TodoListView() {
       );
     }
     if (!todosQuery.data || (view.type === 'CATEGORY' && !categoriesQuery.data)) {
-      return <p className="py-48 text-center text-label text-text-secondary">불러오는 중…</p>;
+      return <TodoListSkeleton />;
     }
     if (todos.length === 0) {
       return (
