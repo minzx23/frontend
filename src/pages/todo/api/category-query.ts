@@ -10,12 +10,16 @@ async function getCategories() {
   return response.data.category;
 }
 
+const retry = (failureCount: number, error: unknown) =>
+  !(isApiError(error) && error.status >= 400 && error.status < 500) && failureCount < 3;
+
 export function useCategories() {
   const authenticated = useAuthSession((state) => state.status === 'authenticated');
   return useQuery({
     queryKey: categoryQueryKeys.all,
     queryFn: getCategories,
     enabled: authenticated,
+    retry,
   });
 }
 

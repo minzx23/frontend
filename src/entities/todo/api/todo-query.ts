@@ -1,6 +1,6 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 
-import { apiClient, useAuthSession } from '@/shared/api';
+import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 
 import type { TodoDetail, TodoListPage, TodoListParams } from '../model/todo';
 
@@ -34,6 +34,9 @@ async function getTodo(todoId: number): Promise<TodoDetail> {
   return { ...response.data, todoId };
 }
 
+const retry = (failureCount: number, error: unknown) =>
+  !(isApiError(error) && error.status >= 400 && error.status < 500) && failureCount < 3;
+
 export function useTodos(params: TodoListParams = {}) {
   const authenticated = useAuthSession((state) => state.status === 'authenticated');
   return useQuery({
@@ -41,6 +44,7 @@ export function useTodos(params: TodoListParams = {}) {
     queryFn: () => getTodos(params),
     enabled: authenticated,
     placeholderData: keepPreviousData,
+    retry,
   });
 }
 
@@ -50,5 +54,6 @@ export function useTodo(todoId: number | null) {
   return useQuery({
     queryKey: todoQueryKeys.detail(todoId ?? 0),
     queryFn: authenticated && todoId !== null ? () => getTodo(todoId) : skipToken,
+    retry,
   });
 }
