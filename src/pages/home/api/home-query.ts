@@ -26,10 +26,10 @@ export function useHomeDashboard() {
   useRefreshAtMidnight();
 
   return {
-    todos: todos.data?.todo ?? [],
-    todoTotal: todos.data?.totalElements ?? 0,
+    todos: todos.data?.todo,
+    todoTotal: todos.data?.totalElements,
     todayFocusSeconds: statistics.data?.summary.focusSeconds,
-    activeSession: activeSession.data?.session ?? null,
+    activeSession: activeSession.data?.session,
     // 섹션마다 따로 로딩·오류를 보여 줄 수 있게 쿼리도 그대로 넘긴다
     queries: { todos, statistics, activeSession },
   };

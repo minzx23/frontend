@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
 import {
@@ -82,7 +82,8 @@ export function useFocusStatistics(params: FocusStatisticsParams) {
     queryKey: focusStatisticsQueryKeys.detail(params),
     queryFn: () => getFocusStatistics(params),
     enabled: authenticated,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2].period === params.period ? previous : undefined,
     retry: (count, error) => !(isApiError(error) && error.status < 500) && count < 3,
   });
 }
