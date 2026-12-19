@@ -32,7 +32,11 @@ function sumSeconds(points: FocusStatisticsChartPoint[]) {
 
 // 서버 WEEK는 월~일이라 디자인의 일~토 주에 맞춰 이어 붙인다.
 async function getSundayWeekFocusStatistics(date?: string): Promise<FocusStatistics> {
-  const sunday = startOfWeek((date && parseDateKey(date)) || new Date());
+  const baseDate = date === undefined ? new Date() : parseDateKey(date);
+  // 잘못된 날짜는 DAY·MONTH처럼 서버의 400 INVALID_REQUEST를 그대로 받게 넘긴다
+  if (!baseDate) return requestFocusStatistics({ period: 'WEEK', date });
+
+  const sunday = startOfWeek(baseDate);
   const [weekEndingSunday, weekFromMonday, previousSunday] = await Promise.all([
     requestFocusStatistics({ period: 'WEEK', date: toDateKey(sunday) }),
     requestFocusStatistics({ period: 'WEEK', date: toDateKey(addDays(sunday, 1)) }),
