@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { TabItem, TabList, TabPanel, Tabs } from '@/shared/ui';
 
@@ -7,17 +7,25 @@ import { StatsCalendar } from './stats-calendar';
 import { StatsDayDetail } from './stats-day-detail';
 import { StatsOverview } from './stats-overview';
 
+type StatsHistoryState = { fromCalendar?: boolean };
+
 export function StatsPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const search = parseStatsSearch(searchParams);
-  const update = (next: Partial<StatsSearch>) =>
-    setSearchParams(toStatsSearch({ ...search, ...next }));
+  const update = (next: Partial<StatsSearch>, state?: StatsHistoryState) =>
+    setSearchParams(toStatsSearch({ ...search, ...next }), { state });
+  const fromCalendar = (location.state as StatsHistoryState | null)?.fromCalendar === true;
 
   if (search.tab === 'calendar' && search.day) {
     const { day } = search;
     return (
       <div className="mx-auto flex w-full max-w-content flex-col pt-48 pb-[96px]">
-        <StatsDayDetail day={day} onBack={() => update({ day: null, date: day })} />
+        <StatsDayDetail
+          day={day}
+          onBack={() => (fromCalendar ? navigate(-1) : update({ day: null, date: day }))}
+        />
       </div>
     );
   }
@@ -44,7 +52,7 @@ export function StatsPage() {
           <StatsCalendar
             month={search.date}
             onMonthChange={(date) => update({ date })}
-            onOpenDay={(day) => update({ day })}
+            onOpenDay={(day) => update({ day }, { fromCalendar: true })}
           />
         </TabPanel>
       </Tabs>

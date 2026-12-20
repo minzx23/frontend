@@ -25,8 +25,7 @@ export function parseStatsSearch(params: URLSearchParams): StatsSearch {
 }
 
 export function toStatsSearch({ tab, unit, date, day }: StatsSearch) {
-  const search: Record<string, string> = { tab, date: toDateKey(date) };
-  if (tab === 'overview') search.unit = unit;
+  const search: Record<string, string> = { tab, unit, date: toDateKey(date) };
   if (tab === 'calendar' && day) search.day = toDateKey(day);
   return search;
 }
