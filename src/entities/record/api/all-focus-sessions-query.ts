@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
-import {
-  type FocusSessionListParams,
-  type FocusSessionListResponse,
-  focusSessionQueryKeys,
-} from '@/entities/record';
 import { apiClient, isApiError, useAuthSession } from '@/shared/api';
+
+import { FocusSessionListParams, FocusSessionListResponse } from '../model/record';
+import { focusSessionQueryKeys } from './focus-session-list-query';
 
 async function getAllFocusSessions(
   params: FocusSessionListParams,
@@ -23,12 +21,12 @@ async function getAllFocusSessions(
   }
 }
 
-export function useAllFocusSessions(params: FocusSessionListParams) {
+export function useAllFocusSessions(params: FocusSessionListParams, { enabled = true } = {}) {
   const authenticated = useAuthSession((state) => state.status === 'authenticated');
   return useQuery({
     queryKey: [...focusSessionQueryKeys.list(params), 'all'],
     queryFn: () => getAllFocusSessions(params),
-    enabled: authenticated,
+    enabled: authenticated && enabled,
     retry: (count, error) => !(isApiError(error) && error.status < 500) && count < 3,
   });
 }
