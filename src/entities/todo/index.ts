@@ -35,5 +35,6 @@ export {
 export { getTodoErrorMessage } from './model/todo-error';
 export type { TodoItemProps } from './ui/todo-item';
 export { TodoItem } from './ui/todo-item';
+export { TodoItemSkeleton } from './ui/todo-item-skeleton';
 export type { TodoRowProps } from './ui/todo-row';
 export { TodoRow } from './ui/todo-row';

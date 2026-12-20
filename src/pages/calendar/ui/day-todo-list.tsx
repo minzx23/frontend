@@ -5,6 +5,7 @@ import {
   getTodoErrorMessage,
   type Todo,
   TodoItem,
+  TodoItemSkeleton,
   useAllTodos,
   useCategories,
   useCreateTodo,
@@ -22,6 +23,7 @@ import { cn, toDateKey } from '@/shared/lib';
 import { Button, Card, EmptyState, toast } from '@/shared/ui';
 
 const EMPTY_HEIGHT = 'min-h-[310px]';
+const SKELETON_ROWS = [0, 1, 2];
 
 export interface DayTodoListProps {
   date: Date;
@@ -90,7 +92,18 @@ export function DayTodoList({ date, onOpen }: DayTodoListProps) {
       );
     }
     if (!todosQuery.data) {
-      return <div aria-busy className={EMPTY_HEIGHT} />;
+      return (
+        <div role="status" className={EMPTY_HEIGHT}>
+          <span className="sr-only">불러오는 중</span>
+          <ul aria-hidden className="motion-safe:animate-pulse">
+            {SKELETON_ROWS.map((row) => (
+              <li key={row}>
+                <TodoItemSkeleton />
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
     }
 
     const todos = todosQuery.data.todo
