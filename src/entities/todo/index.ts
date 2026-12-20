@@ -1,3 +1,4 @@
+export { useCategories } from './api/category-query';
 export {
   useCreateTodo,
   useDeleteTodo,
@@ -12,6 +13,7 @@ export {
   useTodo,
   useTodos,
 } from './api/todo-query';
+export type { Category } from './model/category';
 export type {
   Todo,
   TodoBody,
