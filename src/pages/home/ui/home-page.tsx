@@ -28,8 +28,9 @@ export function HomePage() {
       />
 
       <HomeFocusCard
-        // 조회 실패 시에도 시작은 할 수 있게 null(없음)로 본다. 이미 진행 중이면 409 토스트가 뜬다.
-        activeSession={activeSession.isError ? null : activeSession.data?.session}
+        activeSession={activeSession.data?.session}
+        activeSessionError={activeSession.isError && !activeSession.data}
+        onRetryActiveSession={() => void activeSession.refetch()}
         today={todayTodos.data?.todo ?? []}
         upcoming={upcomingTodos.data?.todo ?? []}
         todosLoading={todayTodos.isPending || upcomingTodos.isPending}

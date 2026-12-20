@@ -12,7 +12,7 @@ import {
   useUpdateFocusSessionStatus,
 } from '@/features/focus-session';
 import { isApiError } from '@/shared/api';
-import { Badge, Button, toast } from '@/shared/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, toast } from '@/shared/ui';
 
 const DIAL_STATE: Record<ActiveFocusSession['status'], DialProps['state']> = {
   FOCUSING: 'focus',
@@ -38,6 +38,8 @@ export type HomeFocusCardProps = {
   today: Todo[];
   upcoming: Todo[];
   todosLoading: boolean;
+  activeSessionError: boolean;
+  onRetryActiveSession: () => void;
 };
 
 export function HomeFocusCard({
@@ -45,11 +47,25 @@ export function HomeFocusCard({
   today,
   upcoming,
   todosLoading,
+  activeSessionError,
+  onRetryActiveSession,
 }: HomeFocusCardProps) {
   const navigate = useNavigate();
   const startSession = useStartFocusSession();
 
   if (activeSession) return <ActiveSessionCard session={activeSession} />;
+
+  if (activeSessionError) {
+    return (
+      <div className="rounded-3xl bg-bg-soft px-48 py-40">
+        <EmptyState
+          icon="info"
+          title="집중 상태를 불러오지 못했어요"
+          action={<Button onClick={onRetryActiveSession}>다시 시도</Button>}
+        />
+      </div>
+    );
+  }
 
   if (activeSession === undefined) return <FocusCardSkeleton />;
 
@@ -85,14 +101,15 @@ function ActiveSessionCard({ session }: { session: ActiveFocusSession }) {
   const remainingSeconds = useRemainingSeconds() ?? session.phaseRemainingSeconds;
   const updateStatus = useUpdateFocusSessionStatus();
 
-  const handleStop = () =>
-    updateStatus.mutate(
-      { sessionId: session.sessionId, action: 'STOP' },
-      {
-        onSuccess: () => navigate(`/focus/${session.sessionId}/result`),
-        onError: () => toast('집중을 종료하지 못했어요. 다시 시도해 주세요', { icon: 'info' }),
-      },
-    );
+  const handleStop = async () => {
+    try {
+      await updateStatus.mutateAsync({ sessionId: session.sessionId, action: 'STOP' });
+    } catch (error) {
+      toast('집중을 종료하지 못했어요. 다시 시도해 주세요', { icon: 'info' });
+      throw error;
+    }
+    navigate(`/focus/${session.sessionId}/result`);
+  };
 
   return (
     <section
@@ -120,17 +137,27 @@ function ActiveSessionCard({ session }: { session: ActiveFocusSession }) {
           {session.todoTitle && ` · ${session.todoTitle}`}
         </p>
         <div className="flex gap-12">
-          <Button variant="primary" icon="play" onClick={() => navigate('/focus')}>
+          <Button variant="primary" size="lg" icon="play" onClick={() => navigate('/focus')}>
             집중 화면으로 돌아가기
           </Button>
-          <Button
-            variant="ghost"
-            icon="stop"
-            disabled={updateStatus.isPending}
-            onClick={handleStop}
-          >
-            집중 종료
-          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="soft" size="lg" icon="stop" disabled={updateStatus.isPending}>
+                집중 종료
+              </Button>
+            }
+            title="집중을 종료할까요?"
+            description={
+              <>
+                지금까지 집중한 시간은 기록돼요.
+                <br />
+                단, 마치지 못한 회차는 뽀모도로 완료 횟수에 포함되지 않아요.
+              </>
+            }
+            cancelLabel="계속 집중하기"
+            confirmLabel="종료하기"
+            onConfirm={handleStop}
+          />
         </div>
       </div>
     </section>
