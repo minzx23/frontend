@@ -43,7 +43,7 @@ export function TodoDetailView() {
   const todoQuery = useTodo(todoId);
 
   const goBack = () => {
-    if (backTo) navigate(backTo);
+    if (backTo) navigate(-1);
     else navigate({ pathname: '/todo', search: searchParams.toString() });
   };
 
