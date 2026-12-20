@@ -8,15 +8,15 @@ import { focusSessionQueryKeys } from './focus-session-list-query';
 async function getAllFocusSessions(
   params: FocusSessionListParams,
 ): Promise<FocusSessionListResponse> {
-  const session: FocusSessionListResponse['session'] = [];
+  const sessionById = new Map<string, FocusSessionListResponse['session'][number]>();
   for (let page = 0; ; page += 1) {
     const response = await apiClient.get<FocusSessionListResponse>('/focus-sessions/sessionList', {
       params: { ...params, page },
     });
-    session.push(...response.data.session);
+    response.data.session.forEach((item) => sessionById.set(item.sessionId, item));
     const { size, totalElements } = response.data;
     if (response.data.session.length === 0 || (page + 1) * size >= totalElements) {
-      return { ...response.data, session };
+      return { ...response.data, session: [...sessionById.values()] };
     }
   }
 }
