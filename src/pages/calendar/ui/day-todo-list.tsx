@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import {
+  getTodayKey,
   getTodoErrorMessage,
   type Todo,
   TodoItem,
@@ -33,7 +34,8 @@ export interface DayTodoListProps {
 export function DayTodoList({ date, onOpen }: DayTodoListProps) {
   const navigate = useNavigate();
   const dateKey = toDateKey(date);
-  const todosQuery = useAllTodos();
+  const isPast = dateKey < getTodayKey();
+  const todosQuery = useAllTodos({ date: dateKey });
   const categoriesQuery = useCategories();
   const toggleCompletion = useToggleTodoCompletion();
   const createTodo = useCreateTodo();
@@ -91,7 +93,7 @@ export function DayTodoList({ date, onOpen }: DayTodoListProps) {
         />
       );
     }
-    if (!todosQuery.data) {
+    if (!todosQuery.data || todosQuery.isPlaceholderData) {
       return (
         <div role="status" className={EMPTY_HEIGHT}>
           <span className="sr-only">불러오는 중</span>
@@ -106,9 +108,9 @@ export function DayTodoList({ date, onOpen }: DayTodoListProps) {
       );
     }
 
-    const todos = todosQuery.data.todo
-      .filter((todo) => todo.dueDate === dateKey)
-      .sort((a, b) => Number(a.completed) - Number(b.completed));
+    const todos = todosQuery.data.todo.toSorted(
+      (a, b) => Number(a.completed) - Number(b.completed),
+    );
 
     if (todos.length === 0) {
       return (
@@ -117,9 +119,11 @@ export function DayTodoList({ date, onOpen }: DayTodoListProps) {
           icon="calendar"
           title="이 날 마감인 To-do가 없어요"
           action={
-            <Button variant="primary" icon="plus" onClick={() => setCreateOpen(true)}>
-              To-do 등록
-            </Button>
+            !isPast && (
+              <Button variant="primary" icon="plus" onClick={() => setCreateOpen(true)}>
+                To-do 등록
+              </Button>
+            )
           }
         />
       );
