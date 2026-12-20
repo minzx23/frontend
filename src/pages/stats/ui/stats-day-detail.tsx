@@ -36,6 +36,24 @@ export function StatsDayDetail({ day, onBack }: StatsDayDetailProps) {
       ? formatFocusMinutes(details.data.reduce((sum, detail) => sum + pick(detail), 0))
       : null;
 
+  const detailsRetry = details.isError && (
+    <button type="button" className="underline" onClick={details.refetch}>
+      불러오지 못했어요 · 다시 시도
+    </button>
+  );
+
+  const renderTimeline = () => {
+    if (sessions) return <FocusTimeline segments={toTimelineSegments(day, sessions)} />;
+    if (sessionsQuery.isError) {
+      return <p className="text-body text-text-secondary">타임라인을 불러오지 못했어요</p>;
+    }
+    return (
+      <div role="status" className="h-[72px] rounded-md bg-bg-well motion-safe:animate-pulse">
+        <span className="sr-only">불러오는 중</span>
+      </div>
+    );
+  };
+
   const renderRecords = () => {
     if (sessionsQuery.isError && !sessions) {
       return (
@@ -83,14 +101,22 @@ export function StatsDayDetail({ day, onBack }: StatsDayDetailProps) {
             label: '집중 시간',
             value: focusSeconds === undefined ? null : formatSeconds(focusSeconds),
           },
-          { label: '일시정지', value: sumDetails((detail) => detail.totalPausedMinutes) },
-          { label: '휴식', value: sumDetails((detail) => detail.totalBreakMinutes) },
+          {
+            label: '일시정지',
+            value: sumDetails((detail) => detail.totalPausedMinutes),
+            caption: detailsRetry,
+          },
+          {
+            label: '휴식',
+            value: sumDetails((detail) => detail.totalBreakMinutes),
+            caption: detailsRetry,
+          },
         ]}
       />
 
       <Card className="gap-16">
         <CardHeader title="집중 타임라인" />
-        <FocusTimeline segments={sessions ? toTimelineSegments(day, sessions) : []} />
+        {renderTimeline()}
       </Card>
 
       <Card className="gap-16">

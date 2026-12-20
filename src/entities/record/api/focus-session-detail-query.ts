@@ -43,7 +43,8 @@ export function useFocusSessionDetails(sessionIds: string[]) {
         : undefined,
       isPending: results.some((result) => result.isPending),
       isError: results.some((result) => result.isError),
-      refetch: () => results.forEach((result) => void result.refetch()),
+      refetch: () =>
+        results.filter((result) => result.isError).forEach((result) => void result.refetch()),
     }),
   });
 }
