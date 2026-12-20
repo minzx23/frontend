@@ -37,7 +37,7 @@ const meta = {
     month: new Date(2026, 11, 1),
     eventsByDate: new Map(Object.entries(EVENTS_BY_DATE)),
     onEventClick: fn(),
-    onMoreClick: fn(),
+    onDateClick: fn(),
   },
   decorators: [
     (Story) => (
