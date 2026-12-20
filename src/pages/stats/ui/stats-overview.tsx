@@ -60,7 +60,7 @@ export function StatsOverview({ unit, date, onChange }: StatsOverviewProps) {
                   statistics?.summary.dailyAverageSeconds === undefined
                     ? null
                     : formatSeconds(statistics.summary.dailyAverageSeconds),
-                caption: statistics && formatAverageBasis(unit, statistics.range),
+                caption: statistics && formatAverageBasis(statistics.range),
               },
           {
             label: '누적 집중 시간',

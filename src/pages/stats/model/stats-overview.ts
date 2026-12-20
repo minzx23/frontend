@@ -1,6 +1,6 @@
 import { formatFocusMinutes } from '@/entities/record';
 import type { FocusStatistics, FocusStatisticsPeriod } from '@/entities/stats';
-import { parseDateKey, type PeriodUnit, startOfDay } from '@/shared/lib';
+import { parseDateKey, type PeriodUnit } from '@/shared/lib';
 
 import type { FocusBarDatum } from '../ui/focus-bar-chart';
 
@@ -35,22 +35,11 @@ export function formatComparison(unit: PeriodUnit, differenceSeconds: number) {
   return `${PREVIOUS_LABEL[unit]}보다 ${differenceSeconds > 0 ? '+' : '-'}${formatFocusMinutes(minutes)}`;
 }
 
-// 하루 평균의 기준 일수. 주는 항상 7일, 이번 달은 오늘까지 센다.
-// 예: 이번 주 7일 기준 / 7일 기준 / 오늘까지 24일 기준 / 30일 기준
-export function formatAverageBasis(
-  unit: PeriodUnit,
-  range: FocusStatistics['range'],
-  today = new Date(),
-) {
+export function formatAverageBasis(range: FocusStatistics['range']) {
   const start = parseDateKey(range.startDate);
   const end = parseDateKey(range.endDate);
   if (!start || !end) return undefined;
-  const todayStart = startOfDay(today);
-  const ongoing = start <= todayStart && todayStart <= end;
-  const countDays = (last: Date) => Math.round((last.getTime() - start.getTime()) / 86_400_000) + 1;
-
-  if (unit === 'week') return ongoing ? '이번 주 7일 기준' : '7일 기준';
-  return ongoing ? `오늘까지 ${countDays(todayStart)}일 기준` : `${countDays(end)}일 기준`;
+  return `${Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1}일 기준`;
 }
 
 const DAY_AXIS_HOURS = [0, 6, 12, 18, 23];
