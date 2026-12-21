@@ -111,6 +111,16 @@ function ActiveSessionCard({ session }: { session: ActiveFocusSession }) {
     navigate(`/focus/${session.sessionId}/result`);
   };
 
+  const handleComplete = async () => {
+    try {
+      await updateStatus.mutateAsync({ sessionId: session.sessionId, action: 'COMPLETE' });
+    } catch {
+      toast('집중을 마치지 못했어요. 다시 시도해 주세요', { icon: 'info' });
+      return;
+    }
+    navigate(`/focus/${session.sessionId}/result`);
+  };
+
   return (
     <section
       aria-labelledby="home-active-session"
@@ -140,24 +150,36 @@ function ActiveSessionCard({ session }: { session: ActiveFocusSession }) {
           <Button variant="primary" size="lg" icon="play" onClick={() => navigate('/focus')}>
             집중 화면으로 돌아가기
           </Button>
-          <ConfirmDialog
-            trigger={
-              <Button variant="soft" size="lg" icon="stop" disabled={updateStatus.isPending}>
-                집중 종료
-              </Button>
-            }
-            title="집중을 종료할까요?"
-            description={
-              <>
-                지금까지 집중한 시간은 기록돼요.
-                <br />
-                단, 마치지 못한 회차는 뽀모도로 완료 횟수에 포함되지 않아요.
-              </>
-            }
-            cancelLabel="계속 집중하기"
-            confirmLabel="종료하기"
-            onConfirm={handleStop}
-          />
+
+          {session.status === 'AWAITING_EXTENSION' ? (
+            <Button
+              variant="soft"
+              size="lg"
+              disabled={updateStatus.isPending}
+              onClick={() => void handleComplete()}
+            >
+              마치고 결과 보기
+            </Button>
+          ) : (
+            <ConfirmDialog
+              trigger={
+                <Button variant="soft" size="lg" icon="stop" disabled={updateStatus.isPending}>
+                  집중 종료
+                </Button>
+              }
+              title="집중을 종료할까요?"
+              description={
+                <>
+                  지금까지 집중한 시간은 기록돼요.
+                  <br />
+                  단, 마치지 못한 회차는 뽀모도로 완료 횟수에 포함되지 않아요.
+                </>
+              }
+              cancelLabel="계속 집중하기"
+              confirmLabel="종료하기"
+              onConfirm={handleStop}
+            />
+          )}
         </div>
       </div>
     </section>
