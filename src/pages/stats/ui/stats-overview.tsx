@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 
 import { countPomodoros, useAllFocusSessions } from '@/entities/record';
 import { useFocusStatistics } from '@/entities/stats';
-import { type PeriodUnit, toDateKey } from '@/shared/lib';
+import { isSamePeriod, type PeriodUnit, toDateKey } from '@/shared/lib';
 import { Button, Card, CardHeader, EmptyState, PeriodToolbar } from '@/shared/ui';
 
 import {
@@ -16,6 +16,12 @@ import {
 } from '../model/stats-overview';
 import { FocusBarChart } from './focus-bar-chart';
 import { StatsSummaryCard } from './stats-summary-card';
+
+const CURRENT_EMPTY_TITLE: Record<PeriodUnit, string> = {
+  day: '오늘은 아직 집중한 기록이 없어요',
+  week: '이번 주에는 아직 집중한 기록이 없어요',
+  month: '이번 달에는 아직 집중한 기록이 없어요',
+};
 
 export type StatsOverviewProps = {
   unit: PeriodUnit;
@@ -82,16 +88,20 @@ export function StatsOverview({ unit, date, onChange }: StatsOverviewProps) {
           <div role="status" className="h-[258px] rounded-md bg-bg-well motion-safe:animate-pulse">
             <span className="sr-only">불러오는 중</span>
           </div>
-        ) : statistics.summary.cumulativeFocusSeconds === 0 ? (
-          <EmptyState
-            icon="clock"
-            title="아직 집중한 기록이 없어요"
-            action={
-              <Button variant="primary" icon="play" onClick={() => navigate('/focus')}>
-                집중 시작
-              </Button>
-            }
-          />
+        ) : statistics.summary.focusSeconds === 0 ? (
+          isSamePeriod(date, new Date(), unit) ? (
+            <EmptyState
+              icon="clock"
+              title={CURRENT_EMPTY_TITLE[unit]}
+              action={
+                <Button variant="primary" icon="play" onClick={() => navigate('/focus')}>
+                  집중 시작
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState icon="clock" title="이 기간에는 집중한 기록이 없어요" />
+          )
         ) : (
           <FocusBarChart
             data={toBarData(unit, statistics.chart.points)}
