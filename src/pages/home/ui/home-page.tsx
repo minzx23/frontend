@@ -25,6 +25,12 @@ export function HomePage() {
         focusSeconds={statistics.data?.summary.focusSeconds}
         pomodoros={pomodoros}
         todayTodos={todayTodos.data?.todo}
+        focusQuery={{ isError: statistics.isError, onRetry: () => void statistics.refetch() }}
+        pomodorosQuery={{
+          isError: todaySessions.isError,
+          onRetry: () => void todaySessions.refetch(),
+        }}
+        todosQuery={{ isError: todayTodos.isError, onRetry: () => void todayTodos.refetch() }}
       />
 
       <HomeFocusCard
