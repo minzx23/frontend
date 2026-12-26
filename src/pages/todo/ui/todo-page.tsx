@@ -35,10 +35,10 @@ export function TodoPage() {
   const allCount = useTodos({ size: 1 }).data?.totalElements;
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data ?? [];
-  const categoriesStatus = categoriesQuery.data
-    ? 'ready'
-    : categoriesQuery.isError
-      ? 'error'
+  const categoriesStatus = categoriesQuery.isError
+    ? 'error'
+    : categoriesQuery.data
+      ? 'ready'
       : 'loading';
   const createCategory = useCreateCategory();
   const renameCategory = useRenameCategory();

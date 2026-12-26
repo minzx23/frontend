@@ -1,5 +1,6 @@
 import {
   Button,
+  EmptyState,
   IconButton,
   SideNav,
   SideNavGroup,
@@ -94,12 +95,12 @@ export function TodoSidebar({
           </p>
         )}
         {categoriesStatus === 'error' && (
-          <div role="alert" className="flex flex-col items-center gap-12 py-4">
-            <p className="text-label break-keep text-text-secondary">
-              카테고리를 불러오지 못했어요.
-            </p>
-            <Button onClick={onRetryCategories}>다시 시도</Button>
-          </div>
+          <EmptyState
+            role="alert"
+            icon="info"
+            title={<span className="break-keep">카테고리를 불러오지 못했어요</span>}
+            action={onRetryCategories && <Button onClick={onRetryCategories}>다시 시도</Button>}
+          />
         )}
       </SideNavGroup>
     </SideNav>

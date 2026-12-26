@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 
 import { Category } from '@/entities/todo';
 import { cn } from '@/shared/lib';
-import { Button, ConfirmDialog, Input } from '@/shared/ui';
+import { Button, ConfirmDialog, EmptyState, Input } from '@/shared/ui';
 
 import {
   CATEGORY_NAME_MAX_LENGTH,
@@ -88,10 +88,12 @@ export function CategoryManager({
       </form>
 
       {status === 'error' && (
-        <div role="alert" className="flex flex-col items-center gap-12 py-16 text-center">
-          <p className="text-label text-text-secondary">카테고리를 불러오지 못했어요.</p>
-          <Button onClick={onRetry}>다시 시도</Button>
-        </div>
+        <EmptyState
+          role="alert"
+          icon="info"
+          title="카테고리를 불러오지 못했어요"
+          action={onRetry && <Button onClick={onRetry}>다시 시도</Button>}
+        />
       )}
 
       {categories.length > 0 && (
