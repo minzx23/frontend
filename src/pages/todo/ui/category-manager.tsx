@@ -17,6 +17,8 @@ import { CategoryRowEditor } from './category-row-editor';
 
 export type CategoryManagerProps = {
   categories: Category[];
+  status?: 'loading' | 'error' | 'ready';
+  onRetry?: () => void;
   onAdd: (name: string) => Promise<void> | void;
   onRename: (category: Category, name: string) => Promise<void> | void;
   onDelete: (category: Category) => Promise<void> | void;
@@ -25,6 +27,8 @@ export type CategoryManagerProps = {
 
 export function CategoryManager({
   categories,
+  status = 'ready',
+  onRetry,
   onAdd,
   onRename,
   onDelete,
@@ -82,6 +86,13 @@ export function CategoryManager({
           </Button>
         </div>
       </form>
+
+      {status === 'error' && (
+        <div role="alert" className="flex flex-col items-center gap-12 py-16 text-center">
+          <p className="text-label text-text-secondary">카테고리를 불러오지 못했어요.</p>
+          <Button onClick={onRetry}>다시 시도</Button>
+        </div>
+      )}
 
       {categories.length > 0 && (
         <ul

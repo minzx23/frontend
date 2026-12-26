@@ -35,6 +35,11 @@ export function TodoPage() {
   const allCount = useTodos({ size: 1 }).data?.totalElements;
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data ?? [];
+  const categoriesStatus = categoriesQuery.data
+    ? 'ready'
+    : categoriesQuery.isError
+      ? 'error'
+      : 'loading';
   const createCategory = useCreateCategory();
   const renameCategory = useRenameCategory();
   const deleteCategory = useDeleteCategory();
@@ -91,6 +96,8 @@ export function TodoPage() {
         view={sidebarView}
         counts={{ today: todayCount, expected: expectedCount, all: allCount }}
         categories={categories}
+        categoriesStatus={categoriesStatus}
+        onRetryCategories={() => void categoriesQuery.refetch()}
         onViewChange={handleViewChange}
         onManageCategories={() => setCategoryManagerOpen(true)}
       />
@@ -101,6 +108,8 @@ export function TodoPage() {
         open={categoryManagerOpen}
         onOpenChange={setCategoryManagerOpen}
         categories={categories}
+        status={categoriesStatus}
+        onRetry={() => void categoriesQuery.refetch()}
         onAdd={handleAddCategory}
         onRename={handleRenameCategory}
         onDelete={handleDeleteCategory}
