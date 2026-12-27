@@ -11,7 +11,7 @@ export type FocusTimelineProps = {
 // 하루(0~24시)를 한 줄 막대로 그리고, 세션이 있던 구간을 칠한다.
 export function FocusTimeline({ segments }: FocusTimelineProps) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-16">
       <div
         role="img"
         aria-label={
@@ -24,7 +24,7 @@ export function FocusTimeline({ segments }: FocusTimelineProps) {
             key={segment.sessionId}
             className={cn(
               'absolute inset-y-0',
-              segment.result === 'COMPLETED' ? 'bg-accent-tomato' : 'bg-text-muted',
+              segment.result === 'COMPLETED' ? 'bg-accent-tomato' : 'bg-chart-bar',
             )}
             style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
           />
@@ -35,13 +35,13 @@ export function FocusTimeline({ segments }: FocusTimelineProps) {
           <span key={hour}>{hour}시</span>
         ))}
       </div>
-      <div aria-hidden className="flex items-center gap-12 text-caption text-text-secondary">
-        <span className="flex items-center gap-4">
-          <span className="size-8 rounded-full bg-accent-tomato" />
+      <div aria-hidden className="flex items-center gap-[6px] text-caption text-text-secondary">
+        <span className="flex items-center gap-[6px]">
+          <span className="size-[10px] rounded-[3px] bg-accent-tomato" />
           완료
         </span>
-        <span className="flex items-center gap-4">
-          <span className="size-8 rounded-full bg-text-muted" />
+        <span className="flex items-center gap-[6px]">
+          <span className="size-[10px] rounded-[3px] bg-chart-bar" />
           중단
         </span>
       </div>
