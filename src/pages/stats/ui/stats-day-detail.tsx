@@ -119,12 +119,12 @@ export function StatsDayDetail({ day, onBack }: StatsDayDetailProps) {
         ]}
       />
 
-      <Card className="gap-16">
+      <Card className="gap-16 py-24">
         <CardHeader title="집중 타임라인" />
         {renderTimeline()}
       </Card>
 
-      <Card className="gap-16">
+      <Card className="gap-16 py-24">
         <CardHeader title={`집중 기록 ${sessions ? sessions.length : ''}`.trim()} />
         {renderRecords()}
       </Card>
