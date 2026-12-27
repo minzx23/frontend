@@ -140,8 +140,8 @@ function parsePendingRequest(raw: string): PendingOAuthRequest | null {
 
 /**
  * 콜백이 어떤 목적으로 시작한 요청이고 끝나면 어디로 돌아갈지 본다. 저장된 요청을 지우지 않는다.
- * 이 탭에서 시작한 요청과 state가 맞지 않으면 null.
- * 탈퇴로 시작한 요청은 시간이 지났거나 state가 맞지 않아도 목적을 알려 준다.
+ * 이 탭에서 시작한 요청과 제공자나 state가 맞지 않으면 null.
+ * 단, 제공자가 같으면 탈퇴로 시작한 요청은 시간이 지났거나 state가 맞지 않아도 목적을 알려 준다.
  * 로그인 콜백으로 넘어가 아무 안내 없이 홈으로 가지 않고 탈퇴 실패로 안내하기 위해서다.
  * 인가 코드를 보내도 되는지는 readOAuthCallback이 state를 다시 검사해 정한다.
  */
@@ -152,8 +152,8 @@ export function peekOAuthRequest(
   const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
   const pending = raw ? parsePendingRequest(raw) : null;
   const state = searchParams.get('state');
-  const matched = pending?.provider === provider && !!state && state === pending.state;
-  if (!pending || (!matched && pending.purpose !== 'withdrawal')) return null;
+  if (!pending || pending.provider !== provider) return null;
+  if (pending.purpose !== 'withdrawal' && (!state || state !== pending.state)) return null;
   return { purpose: pending.purpose, backTo: readBackTo(pending) };
 }
 
