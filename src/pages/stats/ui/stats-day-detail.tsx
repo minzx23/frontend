@@ -48,7 +48,7 @@ export function StatsDayDetail({ day, onBack }: StatsDayDetailProps) {
       return <p className="text-body text-text-secondary">타임라인을 불러오지 못했어요</p>;
     }
     return (
-      <div role="status" className="h-[72px] rounded-md bg-bg-well motion-safe:animate-pulse">
+      <div role="status" className="h-[108px] rounded-md bg-bg-well motion-safe:animate-pulse">
         <span className="sr-only">불러오는 중</span>
       </div>
     );
