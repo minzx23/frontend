@@ -52,7 +52,7 @@ export function NotificationsPage() {
   const unreadCount = unread.data?.totalElements ?? 0;
   const groups = list.data ? groupNotifications(list.data.notification) : [];
   // 안 읽은 개수를 아직 못 받았거나 실패했으면 받아 둔 목록에 안 읽은 알림이 있는지로 정한다.
-  const canReadAll = unread.data
+  const canReadAll = unread.isSuccess
     ? unreadCount > 0
     : (list.data?.notification.some((item) => !item.read) ?? false);
   const loadError = list.isError && (

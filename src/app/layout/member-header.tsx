@@ -151,7 +151,7 @@ export function MemberHeader() {
           );
         })}
         onReadAll={() => readAll({ onError: readFailed })}
-        readAllDisabled={readingAll || unread.data?.totalElements === 0}
+        readAllDisabled={readingAll || (unread.isSuccess && unread.data.totalElements === 0)}
         onViewAll={() => navigate('/notifications')}
         onProfile={() => navigate('/settings/profile')}
         onNotificationSettings={() => navigate('/settings/notifications')}

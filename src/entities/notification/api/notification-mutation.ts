@@ -1,4 +1,9 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { apiClient } from '@/shared/api';
 
@@ -73,7 +78,8 @@ const readAllMutationKey = [...notificationQueryKeys.all, 'read-all'] as const;
 
 export function useReadAllNotifications() {
   const queryClient = useQueryClient();
-  const { mutate, isPending } = useMutation({
+  const isPending = useIsMutating({ mutationKey: readAllMutationKey }) > 0;
+  const { mutate } = useMutation({
     mutationKey: readAllMutationKey,
     mutationFn: async () => {
       await apiClient.patch('/notifications/read-all');
