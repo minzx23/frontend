@@ -69,9 +69,12 @@ export function useReadNotification() {
   });
 }
 
+const readAllMutationKey = [...notificationQueryKeys.all, 'read-all'] as const;
+
 export function useReadAllNotifications() {
   const queryClient = useQueryClient();
-  return useMutation({
+  const { mutate, isPending } = useMutation({
+    mutationKey: readAllMutationKey,
     mutationFn: async () => {
       await apiClient.patch('/notifications/read-all');
     },
@@ -79,4 +82,12 @@ export function useReadAllNotifications() {
     onError: (_error, _variables, snapshot) => restore(queryClient, snapshot),
     onSettled: () => refetchNotifications(queryClient),
   });
+
+  // 버튼이 비활성화되기 전에 연달아 눌러도 한 번만 보내게 처리 중인 요청이 있는지 바로 확인한다
+  const readAll = (options?: { onError?: () => void }) => {
+    if (queryClient.isMutating({ mutationKey: readAllMutationKey }) > 0) return;
+    mutate(undefined, options);
+  };
+
+  return { readAll, isPending };
 }
