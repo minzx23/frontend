@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -6,6 +7,7 @@ import {
   getNicknameFormatError,
   isValidNickname,
   type MyProfile,
+  myProfileQueryKey,
   normalizeNickname,
   type SocialProvider,
   useMyProfile,
@@ -51,6 +53,7 @@ function getNicknameField(nickname: string, rejection: NicknameRejection | null)
 }
 
 function ProfileForm({ profile }: { profile: MyProfile }) {
+  const queryClient = useQueryClient();
   const updateProfile = useUpdateProfile();
   // 사용자가 고치기 전에는 서버의 닉네임을 그대로 보여 준다.
   const [draft, setDraft] = useState<string | null>(null);
@@ -105,9 +108,11 @@ function ProfileForm({ profile }: { profile: MyProfile }) {
       {
         // 성공 처리 전에 내 프로필을 다시 받아 오므로, 입력값을 비우면 새 프로필이 보인다.
         onSuccess: () => {
+          toast('변경사항을 저장했어요');
+          // 다시 받지 못했으면 저장 전 프로필이 보이므로 입력값을 남겨 둔다.
+          if (queryClient.getQueryState(myProfileQueryKey)?.status === 'error') return;
           setDraft(null);
           setPhoto((current) => (current === photo ? null : current));
-          toast('변경사항을 저장했어요');
         },
         onError: (error) => {
           const code = isApiError(error) ? error.code : null;
