@@ -187,9 +187,10 @@ function ProfileForm({ profile }: { profile: MyProfile }) {
 }
 
 export function ProfileSection() {
-  const { data: profile, isPending, isError, isFetching, refetch } = useMyProfile();
+  const { data: profile, isPending, isFetching, refetch } = useMyProfile();
 
   if (isPending) return <ProfileCardSkeleton />;
-  if (isError) return <ProfileLoadError retrying={isFetching} onRetry={() => void refetch()} />;
+  // 다시 받다가 실패해도 이미 받은 프로필이 있으면 입력하던 내용을 그대로 보여 준다.
+  if (!profile) return <ProfileLoadError retrying={isFetching} onRetry={() => void refetch()} />;
   return <ProfileForm profile={profile} />;
 }
