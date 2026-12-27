@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import {
   FocusSessionDetail,
   formatFocusMinutes,
-  RecordRow,
+  RecordListItem,
   toFocusRecordSummary,
   useAllFocusSessions,
   useFocusSessionDetails,
@@ -12,7 +12,7 @@ import { useFocusStatistics } from '@/entities/stats';
 import { formatPeriodLabel, toDateKey } from '@/shared/lib';
 import { Button, Card, CardHeader, EmptyState } from '@/shared/ui';
 
-import { toTimelineSegments } from '../model/stats-day';
+import { sortByStartedAt, toTimelineSegments } from '../model/stats-day';
 import { formatSeconds } from '../model/stats-overview';
 import { FocusTimeline } from './focus-timeline';
 import { StatsSummaryCard } from './stats-summary-card';
@@ -75,11 +75,16 @@ export function StatsDayDetail({ day, onBack }: StatsDayDetailProps) {
       return <EmptyState icon="calendar" title="이 날은 집중 기록이 없어요" />;
     }
     return (
-      <ul>
-        {sessions.map((session) => (
+      <ul className="-mx-20 flex flex-col gap-16">
+        {sortByStartedAt(sessions).map((session) => (
           <li key={session.sessionId}>
-            <RecordRow
-              record={toFocusRecordSummary(session)}
+            <RecordListItem
+              record={{
+                ...toFocusRecordSummary(session),
+                endedAt: session.endedAt,
+                reflection:
+                  session.recordId === null ? null : (session.reflection ?? '한 줄 회고 없음'),
+              }}
               onOpen={() => navigate(`/records/${session.sessionId}`)}
             />
           </li>

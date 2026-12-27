@@ -17,7 +17,7 @@ export function FocusTimeline({ segments }: FocusTimelineProps) {
         aria-label={
           segments.length === 0 ? '집중한 구간이 없어요' : `집중한 구간 ${segments.length}개`
         }
-        className="relative h-[24px] overflow-hidden rounded-sm bg-bg-well"
+        className="relative h-40 overflow-hidden rounded-md bg-bg-well"
       >
         {segments.map((segment) => (
           <span
