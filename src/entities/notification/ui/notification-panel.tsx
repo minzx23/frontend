@@ -55,9 +55,9 @@ export function NotificationPanelContent({
           {showReadAll && (
             <button
               type="button"
-              onClick={onReadAll}
-              disabled={readAllDisabled}
-              className="cursor-pointer text-label-bold text-accent-tomato focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:text-text-disabled"
+              onClick={readAllDisabled ? undefined : onReadAll}
+              aria-disabled={readAllDisabled}
+              className="cursor-pointer text-label-bold text-accent-tomato focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus aria-disabled:cursor-default aria-disabled:text-text-disabled"
             >
               모두 읽음
             </button>
