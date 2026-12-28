@@ -107,16 +107,22 @@ export function startWithdrawalReauth(provider: OAuthProvider) {
   return startOAuth(provider, 'withdrawal');
 }
 
-// 저장된 로그인 요청을 읽는다. 형식이 깨졌거나 시간이 지난 값은 쓸 수 없으니 지운다.
+// 저장된 요청을 읽는다. 형식이 깨졌거나 시간이 지난 값은 쓸 수 없으니 지운다.
+// 단, 시간이 지난 탈퇴 요청은 뒤로 가서 다시 돌아와도 탈퇴 실패로 안내할 수 있게 남겨 둔다.
 function readPendingRequest(): PendingOAuthRequest | null {
   const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
   if (!raw) return null;
   const request = parsePendingRequest(raw);
   if (!request || request.expiresAt <= Date.now()) {
-    sessionStorage.removeItem(PENDING_REQUEST_KEY);
+    if (request?.purpose !== 'withdrawal') clearOAuthRequest();
     return null;
   }
   return request;
+}
+
+/** 저장된 요청을 지운다. 탈퇴 요청은 처리한 뒤에도 남아 있으므로 탈퇴가 끝나면 부른다. */
+export function clearOAuthRequest() {
+  sessionStorage.removeItem(PENDING_REQUEST_KEY);
 }
 
 function parsePendingRequest(raw: string): PendingOAuthRequest | null {
@@ -180,8 +186,13 @@ export function readOAuthCallback(
   ) {
     throw new OAuthCallbackError('STATE_MISMATCH');
   }
-  // 맞는 콜백이면 결과와 상관없이 바로 지운다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
-  sessionStorage.removeItem(PENDING_REQUEST_KEY);
+  // 맞는 콜백이면 결과와 상관없이 다시 쓸 수 없게 한다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
+  if (purpose === 'withdrawal') {
+    // 지우면 뒤로 가서 다시 돌아왔을 때 탈퇴로 시작했는지 알 수 없으므로, 만료된 요청으로 남긴다.
+    sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...pending, expiresAt: 0 }));
+  } else {
+    clearOAuthRequest();
+  }
 
   // Google·Kakao 모두 사용자가 동의를 취소하면 state와 함께 error=access_denied로 돌려보낸다.
   const providerError = searchParams.get('error');
