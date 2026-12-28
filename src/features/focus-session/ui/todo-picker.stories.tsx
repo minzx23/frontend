@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import type { Todo } from '@/entities/todo';
+import { getTodayKey, type Todo } from '@/entities/todo';
 
 import { TodoPicker } from './todo-picker';
 
@@ -18,8 +18,8 @@ const todo = (todoId: number, title: string, name: string, dueDate: string): Tod
 });
 
 const today = [
-  todo(1, '홈 화면 와이어프레임 다듬기', '디자인', '2026-11-24'),
-  todo(2, '컴포넌트 상태 정리', '정리', '2026-11-24'),
+  todo(1, '홈 화면 와이어프레임 다듬기', '디자인', getTodayKey()),
+  todo(2, '컴포넌트 상태 정리', '정리', getTodayKey()),
 ];
 const upcoming = [todo(3, '토익 RC 파트 5 풀기', '영어', '2026-11-26')];
 
