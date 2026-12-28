@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, screen, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { DatePicker } from './date-picker';
 
@@ -164,7 +164,7 @@ export const DisabledWhileOpen: Story = {
     // 팝업이 열린 채로 부모가 disabled로 바꾼다
     canvas.getByRole('button', { name: '비활성화' }).click();
 
-    await expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await expect(canvas.getByRole('button', { name: /마감일/ })).toBeDisabled();
     await expect(args.onValueChange).not.toHaveBeenCalled();
   },
