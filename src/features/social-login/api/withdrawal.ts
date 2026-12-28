@@ -11,6 +11,20 @@ import {
 } from '../model/oauth-request';
 import type { WithdrawalFailure } from '../model/withdrawal';
 
+// 탈퇴 응답을 받지 못했을 때, 서버가 이 로그인을 끝냈는지로 탈퇴 여부를 확인한다. 탈퇴되면 모든 로그인 세션이 지워진다.
+async function isSessionEndedByServer() {
+  try {
+    // AT가 거절되면 apiClient가 재발급까지 해 보므로, 재발급도 거절돼야 로그인이 끝난 것이다.
+    await apiClient.get('/users/me');
+    return false;
+  } catch (error) {
+    return (
+      isApiError(error) &&
+      (error.code === 'INVALID_REFRESH_TOKEN' || error.code === 'TOKEN_REFRESH_FORBIDDEN')
+    );
+  }
+}
+
 async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams) {
   const { authorizationCode, codeVerifier, redirectUri } = readOAuthCallback(
     provider,
@@ -26,7 +40,11 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
     await apiClient.post('/users/me/withdrawal', body);
   } catch (error) {
     // 이미 탈퇴한 계정이면 남은 토큰도 쓸 수 없으므로 성공과 같이 정리한다.
-    if (!isApiError(error) || error.code !== 'ACCOUNT_ALREADY_WITHDRAWN') throw error;
+    // 응답이 유실됐으면 탈퇴는 됐을 수 있으므로, 다시 보내지 않고 결과만 확인한다.
+    const isWithdrawn = isApiError(error)
+      ? error.code === 'ACCOUNT_ALREADY_WITHDRAWN'
+      : await isSessionEndedByServer();
+    if (!isWithdrawn) throw error;
   }
   // 서버가 모든 로그인 세션을 지웠으므로 이 기기의 토큰을 지운다. 세션 번호가 바뀌어 쿼리 캐시·알림도 함께 비워진다.
   clearSession(sessionId);
@@ -35,9 +53,8 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
 
 function toFailure(error: unknown): WithdrawalFailure {
   if (error instanceof OAuthCallbackError) return error.reason;
-  if (isApiError(error) && error.code === 'ACCOUNT_DELETION_FORBIDDEN') {
-    return 'ACCOUNT_DELETION_FORBIDDEN';
-  }
+  if (!isApiError(error)) return 'UNCONFIRMED';
+  if (error.code === 'ACCOUNT_DELETION_FORBIDDEN') return 'ACCOUNT_DELETION_FORBIDDEN';
   return 'UNKNOWN';
 }
 
@@ -54,7 +71,7 @@ type CallbackResult = {
  * 탈퇴 본인 확인에서 돌아온 OAuth 콜백 화면에서 쓴다.
  * 로그인 복원이 끝나 AT가 생긴 뒤에 한 번만 탈퇴 요청을 보낸다.
  * - `isWithdrawn`: 탈퇴가 끝나 비로그인 상태가 됐다.
- * - `failure`: 실패 이유. 탈퇴되지 않았고, 다시 하려면 본인 확인부터 새로 한다.
+ * - `failure`: 실패 이유. 다시 하려면 본인 확인부터 새로 한다. `UNCONFIRMED`만 탈퇴됐을 수도 있다.
  */
 export function useWithdrawalCallback(provider: OAuthProvider) {
   const [searchParams] = useSearchParams();
@@ -73,10 +90,14 @@ export function useWithdrawalCallback(provider: OAuthProvider) {
           ? withdraw(provider, new URLSearchParams(searchParams)).then(
               () => null,
               // 요청 중에 RT까지 폐기돼 세션이 끝났으면(이미 탈퇴한 토큰 등) 설정 화면으로 돌아갈 수 없다.
-              (error: unknown) =>
-                useAuthSession.getState().status === 'authenticated'
-                  ? toFailure(error)
-                  : 'NOT_AUTHENTICATED',
+              // 단, 결과를 모르면 탈퇴하지 못했다고 안내하지 않도록 그대로 알린다.
+              (error: unknown) => {
+                const failure = toFailure(error);
+                if (failure === 'UNCONFIRMED') return failure;
+                return useAuthSession.getState().status === 'authenticated'
+                  ? failure
+                  : 'NOT_AUTHENTICATED';
+              },
             )
           : Promise.resolve('NOT_AUTHENTICATED');
       callbackRequests.set(callbackKey, request);

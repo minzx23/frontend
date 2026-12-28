@@ -25,11 +25,14 @@ function getFailureNotice(provider: OAuthProvider, failure: SocialLoginFailure) 
   return `${PROVIDER_LABEL[provider]} 로그인을 마치지 못했어요. 다시 시도해 주세요`;
 }
 
-// 탈퇴되지 않았을 때 설정 화면에서 보여 줄 문구. 취소해도 탈퇴되지 않았다는 걸 알려 준다.
+// 탈퇴가 끝나지 않았을 때 설정 화면에서 보여 줄 문구. 취소해도 탈퇴되지 않았다는 걸 알려 준다.
 function getWithdrawalFailureNotice(failure: Exclude<WithdrawalFailure, 'NOT_AUTHENTICATED'>) {
   if (failure === 'CANCELLED') return '본인 확인을 취소해서 탈퇴하지 않았어요';
   if (failure === 'ACCOUNT_DELETION_FORBIDDEN') {
     return '본인 확인에 실패해 탈퇴하지 못했어요. 지금 로그인한 계정을 골라 주세요';
+  }
+  if (failure === 'UNCONFIRMED') {
+    return '탈퇴됐는지 확인하지 못했어요. 잠시 후에도 로그인되어 있으면 다시 시도해 주세요';
   }
   return '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요';
 }
