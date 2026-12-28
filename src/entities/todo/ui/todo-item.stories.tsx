@@ -94,11 +94,14 @@ export const Priorities: Story = {
 };
 
 async function clickAt(element: Element) {
+  // 화면이 좁으면 버튼이 화면 밖에 있어 좌표로 찾을 수 없다. 보이는 곳까지 스크롤한 뒤 찾는다.
+  element.scrollIntoView({ block: 'center', inline: 'center' });
   const rect = element.getBoundingClientRect();
   const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
   if (!top) throw new Error('클릭할 요소를 찾지 못했어요');
   await userEvent.click(top);
 }
+
 export const RowClick: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
