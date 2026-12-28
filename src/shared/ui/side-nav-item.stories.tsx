@@ -73,7 +73,8 @@ export const Disabled: Story = {
   play: async ({ canvasElement, args }) => {
     const item = within(canvasElement).getByRole('button', { name: /오늘/ });
     await expect(item).toBeDisabled();
-    await userEvent.click(item);
+    // pointer-events: none이라 그냥 누르면 userEvent가 오류를 낸다. 검사를 끄고 눌러도 반응이 없는지 본다.
+    await userEvent.click(item, { pointerEventsCheck: 0 });
     await expect(args.onClick).not.toHaveBeenCalled();
   },
 };
