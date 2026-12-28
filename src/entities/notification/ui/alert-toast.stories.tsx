@@ -21,6 +21,14 @@ const meta = {
     ),
   ],
   parameters: { layout: 'fullscreen' },
+  // 앞 스토리에서 띄운 알림창이 다음 스토리에 남지 않게, 닫히는 애니메이션까지 기다린 뒤 시작한다.
+  beforeEach: async () => {
+    dismissAlertToasts();
+    await waitFor(() => {
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  },
 } satisfies Meta<typeof AlertToaster>;
 
 export default meta;
@@ -109,16 +117,15 @@ export const LatestOnly: Story = {
   },
 };
 
+// 앞 스토리의 알림창이 남아 있어도 구분되도록 이 스토리에서만 쓰는 문구다.
+const SYSTEM_NOTICE_MESSAGE = '11월 30일 01:00~03:00 서버 점검이 있어요.';
+
 // 필수 시스템 알림은 서비스 알림 제목에 집중 시작 버튼이 없다.
 export const SystemNotice: Story = {
   render: () => (
     <div className="p-24">
       <AlertToaster />
-      <Button
-        onClick={() =>
-          alertToast('11월 27일 02:00~04:00 서비스 점검이 있어요.', { important: true })
-        }
-      >
+      <Button onClick={() => alertToast(SYSTEM_NOTICE_MESSAGE, { important: true })}>
         시스템 알림
       </Button>
     </div>
@@ -126,7 +133,7 @@ export const SystemNotice: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: '시스템 알림' }));
     // 앞 스토리의 알림창이 남아 있어도 이 스토리에서 띄운 알림창만 본다.
-    const message = await screen.findByText('11월 27일 02:00~04:00 서비스 점검이 있어요.');
+    const message = await screen.findByText(SYSTEM_NOTICE_MESSAGE);
     const alert = message.closest<HTMLElement>('[role="alert"]')!;
     await expect(alert).toHaveTextContent('서비스 알림 · 지금');
     await expect(
