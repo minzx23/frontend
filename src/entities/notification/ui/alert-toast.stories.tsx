@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from '@/shared/ui';
 
@@ -127,9 +127,11 @@ export const SystemNotice: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '시스템 알림' }));
     // 앞 스토리의 알림창이 남아 있어도 이 스토리에서 띄운 알림창만 본다.
     const message = await screen.findByText('11월 27일 02:00~04:00 서비스 점검이 있어요.');
-    const alert = message.closest<HTMLElement>('[role="alert"]');
+    const alert = message.closest<HTMLElement>('[role="alert"]')!;
     await expect(alert).toHaveTextContent('서비스 알림 · 지금');
-    await expect(screen.queryByRole('button', { name: '바로 집중 시작' })).not.toBeInTheDocument();
+    await expect(
+      within(alert).queryByRole('button', { name: '바로 집중 시작' }),
+    ).not.toBeInTheDocument();
   },
 };
 
