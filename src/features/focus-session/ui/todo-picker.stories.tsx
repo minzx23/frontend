@@ -23,6 +23,12 @@ const today = [
 ];
 // 파일을 불러온 뒤 자정이 지나도 '오늘 마감'으로 보이게, 렌더링할 때 오늘 날짜를 넣는다.
 const dueToday = (item: Todo): Todo => ({ ...item, dueDate: getTodayKey() });
+// 예정 To-do는 언제 열어도 지난 날짜가 되지 않게 오늘부터 이틀 뒤로 넣는다.
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+const dueUpcoming = (item: Todo): Todo => ({
+  ...item,
+  dueDate: getTodayKey(new Date(Date.now() + TWO_DAYS_MS)),
+});
 const upcoming = [todo(3, '토익 RC 파트 5 풀기', '영어', '2026-11-26')];
 
 const meta = {
@@ -35,6 +41,7 @@ const meta = {
       <TodoPicker
         {...args}
         today={args.today.map(dueToday)}
+        upcoming={args.upcoming.map(dueUpcoming)}
         selected={selected}
         onSelect={(next) => {
           setSelected(next);
