@@ -92,7 +92,9 @@ function WithdrawalCallback({ provider }: OAuthCallbackPageProps) {
       <Navigate
         to="/login"
         replace
-        state={{ notice: '로그인이 풀려서 탈퇴하지 못했어요. 다시 로그인해 주세요' }}
+        state={{
+          notice: '로그인이 풀려서 탈퇴됐는지 확인하지 못했어요. 다시 로그인해 확인해 주세요',
+        }}
       />
     );
   }
