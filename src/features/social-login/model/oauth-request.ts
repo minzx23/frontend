@@ -1,3 +1,4 @@
+import { useAuthSession } from '@/shared/api';
 import { OAUTH_CLIENT_ID } from '@/shared/config';
 import { readBackTo } from '@/shared/lib';
 
@@ -21,6 +22,8 @@ type PendingOAuthRequest = {
   backTo?: string;
   // 탈퇴 요청을 보냈지만 결과를 모른다. 새로고침하거나 탈퇴를 다시 시작해도 알 수 있게 남긴다.
   withdrawalSent?: boolean;
+  // 탈퇴를 시작한 로그인. 돌아왔을 때 로그인이 바뀌었으면 탈퇴 요청을 보내지 않는다.
+  loginId?: string | null;
 } & ({ provider: 'google'; codeVerifier: string } | { provider: 'kakao'; codeVerifier: null });
 
 /** 콜백을 처리할 수 없는 이유. 이때는 인가 코드를 서버로 보내지 않는다. */
@@ -88,6 +91,7 @@ async function startOAuth(provider: OAuthProvider, purpose: OAuthPurpose, backTo
     backTo,
     // 앞서 보낸 탈퇴 요청의 결과를 모르면, 본인 확인을 하는 사이에 탈퇴될 수도 있으므로 이어서 남긴다.
     withdrawalSent: purpose === 'withdrawal' && hasSentWithdrawal(),
+    loginId: useAuthSession.getState().loginId,
   };
   const request: PendingOAuthRequest =
     provider === 'google'
@@ -129,10 +133,16 @@ export function clearOAuthRequest() {
   sessionStorage.removeItem(PENDING_REQUEST_KEY);
 }
 
-/** 이 탭에서 보낸 탈퇴 요청 중 결과를 모르는 것이 있는지. 보낸 적이 없거나 서버가 거절했으면 false. */
+/**
+ * 이 탭에서 보낸 탈퇴 요청 중 결과를 모르는 것이 있는지. 보낸 적이 없거나 서버가 거절했으면 false.
+ * 로그인 중이면 지금 로그인에서 보낸 것만 본다. 다른 계정에서 보낸 요청이 섞이지 않게 하기 위해서다.
+ */
 export function hasSentWithdrawal() {
   const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
-  return raw !== null && parsePendingRequest(raw)?.withdrawalSent === true;
+  const request = raw ? parsePendingRequest(raw) : null;
+  if (!request?.withdrawalSent) return false;
+  const { status, loginId } = useAuthSession.getState();
+  return status !== 'authenticated' || request.loginId === loginId;
 }
 
 /** 결과를 모르는 탈퇴 요청이 있는지 저장한다. 탈퇴 요청을 보내기 직전과, 서버가 거절했을 때 부른다. */
@@ -208,6 +218,10 @@ export function readOAuthCallback(
   if (purpose === 'withdrawal') {
     // 지우면 뒤로 가서 다시 돌아왔을 때 탈퇴로 시작했는지 알 수 없으므로, 만료된 요청으로 남긴다.
     sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...pending, expiresAt: 0 }));
+    // 탈퇴를 시작한 뒤 로그인이 바뀌었으면, 지금 로그인한 계정으로 탈퇴를 요청하지 않는다.
+    if (pending.loginId !== useAuthSession.getState().loginId) {
+      throw new OAuthCallbackError('STATE_MISMATCH');
+    }
   } else {
     clearOAuthRequest();
   }
