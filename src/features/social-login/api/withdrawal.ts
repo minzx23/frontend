@@ -9,6 +9,7 @@ import {
   OAuthCallbackError,
   type OAuthProvider,
   readOAuthCallback,
+  setWithdrawalSent,
 } from '../model/oauth-request';
 import type { WithdrawalFailure } from '../model/withdrawal';
 
@@ -37,6 +38,9 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
       ? { authorizationCode, codeVerifier, redirectUri }
       : { authorizationCode, redirectUri };
   const { sessionId } = useAuthSession.getState();
+  // 다시 시작한 탈퇴라면 앞서 보낸 요청의 결과를 아직 모를 수 있다.
+  const hadUnknownResult = hasSentWithdrawal();
+  setWithdrawalSent(true);
   try {
     await apiClient.post('/users/me/withdrawal', body);
   } catch (error) {
@@ -46,7 +50,12 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
       throw error;
     }
     // 이미 탈퇴한 계정이면 남은 토큰도 쓸 수 없으므로 성공과 같이 정리한다.
-    if (error.code !== 'ACCOUNT_ALREADY_WITHDRAWN') throw error;
+    if (error.code !== 'ACCOUNT_ALREADY_WITHDRAWN') {
+      // 403처럼 서버가 거절했으면 이번 요청은 실패가 확실하므로 보내기 전 값으로 되돌린다.
+      // 요청 중에 로그인이 끝났으면 탈퇴돼서 끝났을 수도 있으므로 그대로 둔다.
+      if (useAuthSession.getState().status === 'authenticated') setWithdrawalSent(hadUnknownResult);
+      throw error;
+    }
   }
   // 서버가 모든 로그인 세션을 지웠으므로 이 기기의 토큰을 지운다. 세션 번호가 바뀌어 쿼리 캐시·알림도 함께 비워진다.
   clearSession(sessionId);

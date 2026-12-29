@@ -19,7 +19,7 @@ type PendingOAuthRequest = {
   purpose: OAuthPurpose;
   // 로그인한 뒤 돌아갈 주소. 없으면 홈으로 간다.
   backTo?: string;
-  // 탈퇴 API로 인가 코드를 보냈다. 새로고침하거나 뒤로 가서 다시 돌아와도 보낸 적이 있는지 알 수 있게 남긴다.
+  // 탈퇴 요청을 보냈지만 결과를 모른다. 새로고침하거나 탈퇴를 다시 시작해도 알 수 있게 남긴다.
   withdrawalSent?: boolean;
 } & ({ provider: 'google'; codeVerifier: string } | { provider: 'kakao'; codeVerifier: null });
 
@@ -86,6 +86,8 @@ async function startOAuth(provider: OAuthProvider, purpose: OAuthPurpose, backTo
     expiresAt: Date.now() + PENDING_REQUEST_TTL_MS,
     purpose,
     backTo,
+    // 앞서 보낸 탈퇴 요청의 결과를 모르면, 본인 확인을 하는 사이에 탈퇴될 수도 있으므로 이어서 남긴다.
+    withdrawalSent: purpose === 'withdrawal' && hasSentWithdrawal(),
   };
   const request: PendingOAuthRequest =
     provider === 'google'
@@ -127,10 +129,18 @@ export function clearOAuthRequest() {
   sessionStorage.removeItem(PENDING_REQUEST_KEY);
 }
 
-/** 이 탭에서 마지막으로 시작한 탈퇴의 요청을 서버로 보냈는지. 본인 확인을 취소했거나 아직 보내지 않았으면 false. */
+/** 이 탭에서 보낸 탈퇴 요청 중 결과를 모르는 것이 있는지. 보낸 적이 없거나 서버가 거절했으면 false. */
 export function hasSentWithdrawal() {
   const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
   return raw !== null && parsePendingRequest(raw)?.withdrawalSent === true;
+}
+
+/** 결과를 모르는 탈퇴 요청이 있는지 저장한다. 탈퇴 요청을 보내기 직전과, 서버가 거절했을 때 부른다. */
+export function setWithdrawalSent(withdrawalSent: boolean) {
+  const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
+  const request = raw ? parsePendingRequest(raw) : null;
+  if (!request) return;
+  sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...request, withdrawalSent }));
 }
 
 function parsePendingRequest(raw: string): PendingOAuthRequest | null {
@@ -197,8 +207,7 @@ export function readOAuthCallback(
   // 맞는 콜백이면 결과와 상관없이 다시 쓸 수 없게 한다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
   if (purpose === 'withdrawal') {
     // 지우면 뒤로 가서 다시 돌아왔을 때 탈퇴로 시작했는지 알 수 없으므로, 만료된 요청으로 남긴다.
-    const used = { ...pending, expiresAt: 0, withdrawalSent: searchParams.has('code') };
-    sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify(used));
+    sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...pending, expiresAt: 0 }));
   } else {
     clearOAuthRequest();
   }
