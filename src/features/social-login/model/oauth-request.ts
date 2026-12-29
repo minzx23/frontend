@@ -19,6 +19,8 @@ type PendingOAuthRequest = {
   purpose: OAuthPurpose;
   // 로그인한 뒤 돌아갈 주소. 없으면 홈으로 간다.
   backTo?: string;
+  // 탈퇴 요청을 보냈지만 결과를 모른다. 새로고침하거나 탈퇴를 다시 시작해도 알 수 있게 남긴다.
+  withdrawalSent?: boolean;
 } & ({ provider: 'google'; codeVerifier: string } | { provider: 'kakao'; codeVerifier: null });
 
 /** 콜백을 처리할 수 없는 이유. 이때는 인가 코드를 서버로 보내지 않는다. */
@@ -84,6 +86,8 @@ async function startOAuth(provider: OAuthProvider, purpose: OAuthPurpose, backTo
     expiresAt: Date.now() + PENDING_REQUEST_TTL_MS,
     purpose,
     backTo,
+    // 앞서 보낸 탈퇴 요청의 결과를 모르면, 본인 확인을 하는 사이에 탈퇴될 수도 있으므로 이어서 남긴다.
+    withdrawalSent: purpose === 'withdrawal' && hasSentWithdrawal(),
   };
   const request: PendingOAuthRequest =
     provider === 'google'
@@ -123,6 +127,20 @@ function readPendingRequest(): PendingOAuthRequest | null {
 /** 저장된 요청을 지운다. 탈퇴 요청은 처리한 뒤에도 남아 있으므로 탈퇴가 끝나면 부른다. */
 export function clearOAuthRequest() {
   sessionStorage.removeItem(PENDING_REQUEST_KEY);
+}
+
+/** 이 탭에서 보낸 탈퇴 요청 중 결과를 모르는 것이 있는지. 보낸 적이 없거나 서버가 거절했으면 false. */
+export function hasSentWithdrawal() {
+  const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
+  return raw !== null && parsePendingRequest(raw)?.withdrawalSent === true;
+}
+
+/** 결과를 모르는 탈퇴 요청이 있는지 저장한다. 탈퇴 요청을 보내기 직전과, 서버가 거절했을 때 부른다. */
+export function setWithdrawalSent(withdrawalSent: boolean) {
+  const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
+  const request = raw ? parsePendingRequest(raw) : null;
+  if (!request) return;
+  sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...request, withdrawalSent }));
 }
 
 function parsePendingRequest(raw: string): PendingOAuthRequest | null {
