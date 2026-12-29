@@ -218,10 +218,6 @@ export function readOAuthCallback(
   if (purpose === 'withdrawal') {
     // 지우면 뒤로 가서 다시 돌아왔을 때 탈퇴로 시작했는지 알 수 없으므로, 만료된 요청으로 남긴다.
     sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...pending, expiresAt: 0 }));
-    // 탈퇴를 시작한 뒤 로그인이 바뀌었으면, 지금 로그인한 계정으로 탈퇴를 요청하지 않는다.
-    if (pending.loginId !== useAuthSession.getState().loginId) {
-      throw new OAuthCallbackError('STATE_MISMATCH');
-    }
   } else {
     clearOAuthRequest();
   }
@@ -234,7 +230,13 @@ export function readOAuthCallback(
     );
   }
 
+  // 탈퇴를 시작한 뒤 로그인이 바뀌었으면, 지금 로그인한 계정으로 탈퇴를 요청하지 않는다.
+  if (purpose === 'withdrawal' && pending.loginId !== useAuthSession.getState().loginId) {
+    throw new OAuthCallbackError('STATE_MISMATCH');
+  }
+
   const authorizationCode = searchParams.get('code');
+
   if (!authorizationCode) throw new OAuthCallbackError('PROVIDER_ERROR');
 
   return {
