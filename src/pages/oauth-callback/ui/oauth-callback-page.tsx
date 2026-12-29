@@ -25,8 +25,14 @@ function getFailureNotice(provider: OAuthProvider, failure: SocialLoginFailure) 
   return `${PROVIDER_LABEL[provider]} 로그인을 마치지 못했어요. 다시 시도해 주세요`;
 }
 
-// 탈퇴가 끝나지 않았을 때 설정 화면에서 보여 줄 문구. 취소해도 탈퇴되지 않았다는 걸 알려 준다.
-function getWithdrawalFailureNotice(failure: Exclude<WithdrawalFailure, 'NOT_AUTHENTICATED'>) {
+// 탈퇴가 끝나지 않았을 때 로그인 화면이나 설정 화면에서 보여 줄 문구. 취소해도 탈퇴되지 않았다는 걸 알려 준다.
+function getWithdrawalFailureNotice(failure: WithdrawalFailure) {
+  if (failure === 'NOT_AUTHENTICATED') {
+    return '로그인이 풀려서 탈퇴하지 못했어요. 다시 로그인해 주세요';
+  }
+  if (failure === 'SESSION_ENDED') {
+    return '로그인이 풀려서 탈퇴됐는지 확인하지 못했어요. 다시 로그인해 확인해 주세요';
+  }
   if (failure === 'CANCELLED') return '본인 확인을 취소해서 탈퇴하지 않았어요';
   if (failure === 'ACCOUNT_DELETION_FORBIDDEN') {
     return '본인 확인에 실패해 탈퇴하지 못했어요. 지금 로그인한 계정을 골라 주세요';
@@ -77,7 +83,8 @@ function GuestLoginCallback({ provider, backTo }: LoginCallbackProps) {
 
 function WithdrawalCallback({ provider }: OAuthCallbackPageProps) {
   const { isWithdrawn, failure } = useWithdrawalCallback(provider);
-  const stayedSignedIn = failure !== null && failure !== 'NOT_AUTHENTICATED';
+  const signedOut = failure === 'NOT_AUTHENTICATED' || failure === 'SESSION_ENDED';
+  const stayedSignedIn = failure !== null && !signedOut;
 
   useEffect(() => {
     if (!stayedSignedIn) return;
@@ -87,16 +94,8 @@ function WithdrawalCallback({ provider }: OAuthCallbackPageProps) {
   if (isWithdrawn) {
     return <Navigate to="/login" replace state={{ notice: '탈퇴가 완료됐어요' }} />;
   }
-  if (failure === 'NOT_AUTHENTICATED') {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{
-          notice: '로그인이 풀려서 탈퇴됐는지 확인하지 못했어요. 다시 로그인해 확인해 주세요',
-        }}
-      />
-    );
+  if (signedOut) {
+    return <Navigate to="/login" replace state={{ notice: getWithdrawalFailureNotice(failure) }} />;
   }
   if (stayedSignedIn) return <Navigate to="/settings/profile" replace />;
   return <CallbackStatus message="탈퇴하는 중이에요" />;

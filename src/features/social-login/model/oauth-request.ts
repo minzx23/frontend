@@ -19,6 +19,8 @@ type PendingOAuthRequest = {
   purpose: OAuthPurpose;
   // 로그인한 뒤 돌아갈 주소. 없으면 홈으로 간다.
   backTo?: string;
+  // 탈퇴 API로 인가 코드를 보냈다. 새로고침하거나 뒤로 가서 다시 돌아와도 보낸 적이 있는지 알 수 있게 남긴다.
+  withdrawalSent?: boolean;
 } & ({ provider: 'google'; codeVerifier: string } | { provider: 'kakao'; codeVerifier: null });
 
 /** 콜백을 처리할 수 없는 이유. 이때는 인가 코드를 서버로 보내지 않는다. */
@@ -125,6 +127,12 @@ export function clearOAuthRequest() {
   sessionStorage.removeItem(PENDING_REQUEST_KEY);
 }
 
+/** 이 탭에서 마지막으로 시작한 탈퇴의 요청을 서버로 보냈는지. 본인 확인을 취소했거나 아직 보내지 않았으면 false. */
+export function hasSentWithdrawal() {
+  const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
+  return raw !== null && parsePendingRequest(raw)?.withdrawalSent === true;
+}
+
 function parsePendingRequest(raw: string): PendingOAuthRequest | null {
   try {
     const value = JSON.parse(raw) as Partial<PendingOAuthRequest>;
@@ -189,7 +197,8 @@ export function readOAuthCallback(
   // 맞는 콜백이면 결과와 상관없이 다시 쓸 수 없게 한다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
   if (purpose === 'withdrawal') {
     // 지우면 뒤로 가서 다시 돌아왔을 때 탈퇴로 시작했는지 알 수 없으므로, 만료된 요청으로 남긴다.
-    sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify({ ...pending, expiresAt: 0 }));
+    const used = { ...pending, expiresAt: 0, withdrawalSent: searchParams.has('code') };
+    sessionStorage.setItem(PENDING_REQUEST_KEY, JSON.stringify(used));
   } else {
     clearOAuthRequest();
   }

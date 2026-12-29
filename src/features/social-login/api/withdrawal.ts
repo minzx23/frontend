@@ -5,6 +5,7 @@ import { apiClient, clearSession, isApiError, useAuthSession } from '@/shared/ap
 
 import {
   clearOAuthRequest,
+  hasSentWithdrawal,
   OAuthCallbackError,
   type OAuthProvider,
   readOAuthCallback,
@@ -22,6 +23,10 @@ async function checkSessionAlive() {
 }
 
 async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams) {
+  // 처리 중에 새로고침하면 쿼리 없이 돌아온다. 이미 보낸 요청의 결과를 모르므로 실패로 단정하지 않는다.
+  if (callbackParams.toString() === '' && hasSentWithdrawal()) {
+    throw new Error('이미 보낸 탈퇴 요청의 결과를 알 수 없습니다.');
+  }
   const { authorizationCode, codeVerifier, redirectUri } = readOAuthCallback(
     provider,
     'withdrawal',
@@ -68,7 +73,7 @@ type CallbackResult = {
  * 탈퇴 본인 확인에서 돌아온 OAuth 콜백 화면에서 쓴다.
  * 로그인 복원이 끝나 AT가 생긴 뒤에 한 번만 탈퇴 요청을 보낸다.
  * - `isWithdrawn`: 탈퇴가 끝나 비로그인 상태가 됐다.
- * - `failure`: 실패 이유. 다시 하려면 본인 확인부터 새로 한다. `UNCONFIRMED`·`NOT_AUTHENTICATED`는 탈퇴됐을 수도 있다.
+ * - `failure`: 실패 이유. 다시 하려면 본인 확인부터 새로 한다. `UNCONFIRMED`·`SESSION_ENDED`는 탈퇴됐을 수도 있다.
  */
 export function useWithdrawalCallback(provider: OAuthProvider) {
   const [searchParams] = useSearchParams();
@@ -87,13 +92,13 @@ export function useWithdrawalCallback(provider: OAuthProvider) {
           ? withdraw(provider, new URLSearchParams(searchParams)).then(
               () => null,
               // 요청 중에 RT까지 폐기돼 세션이 끝났으면(이미 탈퇴한 토큰 등) 설정 화면으로 돌아갈 수 없다.
-              // 단, 결과를 모르면 탈퇴하지 못했다고 안내하지 않도록 그대로 알린다.
               (error: unknown) =>
                 useAuthSession.getState().status === 'authenticated'
                   ? toFailure(error)
-                  : 'NOT_AUTHENTICATED',
+                  : 'SESSION_ENDED',
             )
-          : Promise.resolve('NOT_AUTHENTICATED');
+          : // 처리 중에 새로고침하는 등 이미 보낸 뒤라면 탈퇴됐을 수도 있다.
+            Promise.resolve(hasSentWithdrawal() ? 'SESSION_ENDED' : 'NOT_AUTHENTICATED');
       callbackRequests.set(callbackKey, request);
       // 인가 코드가 주소창·방문 기록에 남지 않게 쿼리를 지운다.
       window.history.replaceState(window.history.state, '', window.location.pathname);
